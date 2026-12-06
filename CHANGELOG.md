@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 1.18.6
+
+- Agrega inscripción con un toque al crear, editar o abrir un sorteo por invitación.
+- Aplicá `supabase/autoinscripcion.sql` después de `supabase/usuario-participantes.sql` y antes de publicar el sitio.
+
 ## 1.18.5
 
 - Separa el encabezado de la barra de estado del iPhone y muestra las novedades de actualización con el botón centrado.

@@ -33,6 +33,7 @@ const migrationFiles = [
   'fechas-avisos-sorteo.sql',
   'acciones-aviso-sorteo.sql',
   'administrador-global.sql',
+  'autoinscripcion.sql',
 ];
 
 const sqlFiles = readdirSync(__dirname).filter((name) => name.endsWith('.sql'));

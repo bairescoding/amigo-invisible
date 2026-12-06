@@ -427,11 +427,14 @@ try {
     const editor = field("editor");
     const add = field("add");
     const removeButton = field("remove");
+    const self = field("self");
     const keys = ["email","name","phone"];
     let selected = null;
     let saving = false;
+    let editorRevision = 0;
 
     function reset() {
+      editorRevision++;
       selected = null;
       for (const key of keys) field(key).value = "";
       removeButton.hidden = true;
@@ -447,6 +450,10 @@ try {
       editor.hidden = false;
       add.setAttribute("aria-expanded","true");
       field("email").focus();
+    }
+
+    function setEnrolled(enrolled) {
+      self.hidden = enrolled;
     }
 
     function render(people) {
@@ -491,6 +498,18 @@ try {
     }
 
     add.addEventListener("click",() => open());
+    self.addEventListener("click",() => {
+      if (saving) return;
+      if (!editor.hidden) {
+        feedback("Confirmá o cancelá la persona que estás cargando antes de inscribirte.","error");
+        return;
+      }
+      const revision = editorRevision;
+      return run(self,async () => {
+        const person = await ownEnrollment();
+        if (person && revision === editorRevision) await save(null,person,true);
+      });
+    });
     field("cancel").addEventListener("click",() => {
       if (saving) return;
       reset();
@@ -501,7 +520,7 @@ try {
       const email = field("email").value.trim().toLowerCase();
       const phone = field("phone").value.trim();
       const errors = enrollmentErrors(name,phone,email).filter(key => key !== "phone" || phone);
-      if (errors.length || email.endsWith(".invalid")) {
+      if (errors.length || (email.endsWith(".invalid") && email !== selected?.email)) {
         throw new Error(enrollmentMessages[errors[0] ?? "email"]);
       }
       await save(selected,{name,email,phone});
@@ -516,34 +535,40 @@ try {
       event.preventDefault();
       field("save").click();
     });
-    return {render,reset,hasPending:() => !editor.hidden};
+    return {render,reset,setEnrolled,isSaving:() => saving,hasPending:() => !editor.hidden};
   }
 
   const draftPeople = [];
   const draftEditor = peopleEditor("draft","draft-people",{
-    save(person,data) {
+    save(person,data,selfEnrollment = false) {
       if (draftPeople.some(item => item !== person && item.email === data.email)) {
         throw new Error("Ese correo ya está en la lista.");
       }
       if (person) Object.assign(person,data);
       else draftPeople.push(data);
-      draftEditor.render(draftPeople);
+      renderDraftPeople();
+      if (selfEnrollment) feedback("Te agregaste a la lista. La inscripción se guarda al crear el sorteo.","success");
     },
     remove(person) {
       draftPeople.splice(draftPeople.indexOf(person),1);
-      draftEditor.render(draftPeople);
+      renderDraftPeople();
     }
   });
+
+  function renderDraftPeople() {
+    draftEditor.render(draftPeople);
+    draftEditor.setEnrolled(draftPeople.some(person => person.email === accountUser?.email?.toLowerCase()));
+  }
 
   const manualPanel = el("manual-members");
   let manualEvent = null;
   const manualEditor = peopleEditor("manual-member","manual-member-list",{
-    async save(person,{name,email,phone}) {
+    async save(person,{name,email,phone},selfEnrollment = false) {
       const id = manualEvent;
       await rpc("save_manual_member",{p_event:id,p_member:person?.id ?? null,p_name:name,p_email:email,p_phone:phone});
       if (manualEvent !== id || current !== id) return;
       await Promise.all([loadEvent(),loadMine()]);
-      feedback(person ? "Participante actualizado." : "Participante agregado.","success");
+      feedback(selfEnrollment ? "Inscripción confirmada." : person ? "Participante actualizado." : "Participante agregado.","success");
     },
     async remove(person) {
       const id = manualEvent;
@@ -562,6 +587,7 @@ try {
       manualEvent = nextEvent;
     }
     manualPanel.hidden = !canManage;
+    manualEditor.setEnrolled(Boolean(event?.joined));
     manualEditor.render(canManage ? event.manual_members ?? [] : []);
   }
 
@@ -640,13 +666,7 @@ try {
     el("redraw").hidden = !event.can_redraw;
     if (changedDraw || !event.can_redraw) resetRedraw();
     renderManualMembers(event);
-    el("join").hidden = !(event.link_enrollment !== false && event.open && !event.joined && event.email);
-    el("join-title").textContent = "Inscribirme";
-    el("email").readOnly = true;
-    const usernameAccount = event.email?.endsWith(usernameDomain);
-    el("join-email-field").hidden = Boolean(usernameAccount);
-    el("email").disabled = Boolean(usernameAccount);
-    el("email").value = event.email ?? "";
+    el("join").hidden = !(!event.owner && event.link_enrollment !== false && event.open && !event.joined && event.email);
     el("personal").hidden = !event.recipient;
     if (changedDraw || previousRecipient !== event.recipient || !el("personal").firstChild) {
       el("personal").replaceChildren(...(event.recipient ? [revealControl(current,event.drawn && event.gift > event.today,event.draw_version)] : []));
@@ -803,7 +823,7 @@ try {
     eventRequest++;
     resetDeleteDraw();
     el("participants").hidden = true;
-    el("join").reset();
+    el("join").hidden = true;
     feedback("");
     showDrawView();
   }
@@ -1008,23 +1028,6 @@ try {
       .find(Boolean) ?? null;
   }
 
-  function showEnrollmentField(id,invalid) {
-    const field = el(id);
-    const message = el(id+"-error");
-    message.textContent = invalid ? enrollmentMessages[id] : "";
-    message.hidden = !invalid;
-    if (invalid) field.setAttribute("aria-invalid","true");
-    else field.removeAttribute("aria-invalid");
-  }
-
-  for (const id of Object.keys(enrollmentMessages)) {
-    el(id).addEventListener("input",() => showEnrollmentField(id,false));
-    el(id).addEventListener("invalid",() => showEnrollmentField(id,true));
-  }
-  el("join").addEventListener("reset",() => {
-    for (const id of Object.keys(enrollmentMessages)) showEnrollmentField(id,false);
-  });
-
   function errorText(error) {
     if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
     const field = enrollmentField(error);
@@ -1086,7 +1089,7 @@ try {
     el("close-value").textContent = "Elegir fecha";
     draftPeople.length = 0;
     draftEditor.reset();
-    draftEditor.render(draftPeople);
+    renderDraftPeople();
     syncCapacity();
     feedback("");
     focusOnHash = "#workspace";
@@ -1100,7 +1103,7 @@ try {
       const gift = el("gift").value;
       const linked = el("link-enrollment").checked;
       const fixed = !linked && el("mode").value === "fixed";
-      if (draftEditor.hasPending()) {
+      if (draftEditor.hasPending() || draftEditor.isSaving()) {
         throw new Error("Confirmá o cancelá la persona que estás cargando antes de crear el sorteo.");
       }
       const capacity = Number(el("cap").value);
@@ -1108,41 +1111,27 @@ try {
       if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
         throw new Error("Ingresá un cupo de 2 a 50 personas.");
       }
+      if (fixed && draftPeople.length > capacity) {
+        throw new Error("La lista de participantes supera el cupo del sorteo.");
+      }
       const id = await rpc("create_with_people",{
         p_title:el("title").value, p_gift:gift, p_close:close,
         p_capacity:fixed ? capacity : null,
-        p_link_enrollment:linked,p_people:draftPeople
+        p_link_enrollment:linked,p_people:draftPeople.map(({name,email,phone}) => ({name,email,phone}))
       });
       location.assign(eventLink(id));
     });
     el("cancel-create").disabled = false;
   });
-  el("join").addEventListener("submit",event => {
-    event.preventDefault();
-    action(event.submitter,async () => {
-      const name = el("full-name").value.trim().replace(/\s+/g," ");
-      const phone = el("phone").value.trim();
-      const email = el("email").value.trim();
-      const errors = enrollmentErrors(name,phone,email);
-      for (const id of Object.keys(enrollmentMessages)) showEnrollmentField(id,errors.includes(id));
-      if (errors.length) {
-        const first = el(errors[0]);
-        if (!first.disabled) first.focus();
-        else throw new Error("No encontramos un correo válido asociado a tu cuenta. Volvé a iniciar sesión o contactá a Soporte.");
-        return;
-      }
-      try {
-        await rpc("join",{p_event:current,p_name:name,p_phone:phone,p_email:email,p_manual:false});
-      } catch (error) {
-        const id = enrollmentField(error);
-        if (!id || el(id).disabled || el(id).readOnly) throw error;
-        showEnrollmentField(id,true);
-        el(id).focus();
-        return;
-      }
-      el("join").reset();
-      feedback("Inscripción confirmada.","success");
+  el("join-submit").addEventListener("click",event => {
+    const id = current;
+    action(event.currentTarget,async () => {
+      const person = await ownEnrollment();
+      if (!person || current !== id || shown?.owner || el("join").hidden) return;
+      await rpc("join",{p_event:id,p_name:person.name,p_phone:null,p_email:person.email,p_manual:false});
+      if (current !== id) return;
       await Promise.all([loadEvent(),loadMine()]);
+      feedback("Inscripción confirmada.","success");
     });
   });
   function resetRedraw() {
@@ -1221,10 +1210,27 @@ try {
   }
 
   let profile = null;
+  let accountUser = null;
+  let profileLoad = null;
   let inactivityTimer;
   let activityKey;
   let lastWrite = 0;
   const idleMs = 30 * 60 * 1000;
+
+  async function ownEnrollment() {
+    const user = accountUser;
+    await profileLoad;
+    if (!user || user.id !== currentUser) return null;
+    const email = user.email?.trim().toLowerCase() ?? "";
+    const username = user.app_metadata?.amigo_auth === "username" && email.endsWith(usernameDomain)
+      ? email.slice(0,-usernameDomain.length) : null;
+    const name = (profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name ||
+      username || email.split("@")[0]).trim().replace(/\s+/g," ").slice(0,120);
+    if (enrollmentErrors(name,"",email).some(field => field !== "phone")) {
+      throw new Error("Revisá los datos de tu perfil y volvé a intentar.");
+    }
+    return {name,email,phone:"",avatar:profile?.avatar};
+  }
 
   function renderProfile(user, saved) {
     const googleName = user.user_metadata?.full_name || user.user_metadata?.name;
@@ -1407,9 +1413,8 @@ try {
       accountMenu.open = false;
       draftPeople.length = 0;
       draftEditor.reset();
-      draftEditor.render(draftPeople);
+      renderDraftPeople();
       resetDeleteDraw();
-      el("join").reset();
       shown = null;
       renderManualMembers(null);
       feedback("");
@@ -1417,6 +1422,7 @@ try {
     if (nextUser !== currentUser) {
       clearTimeout(inactivityTimer);
       profile = null;
+      profileLoad = null;
 
       el("profile-form").reset();
       if (profileDialog.open) profileDialog.close();
@@ -1434,6 +1440,7 @@ try {
       }
     }
     currentUser = nextUser;
+    accountUser = session?.user ?? null;
     signedIn = Boolean(session);
     hero.hidden = signedIn;
     scheduleRotation();
@@ -1449,7 +1456,9 @@ try {
     }
     if (session) {
       renderProfile(session.user,null);
-      setTimeout(() => loadProfile(session.user).catch(problem => feedback(errorText(problem),"error")),0);
+      profileLoad = new Promise(resolve => setTimeout(resolve,0))
+        .then(() => loadProfile(session.user))
+        .catch(problem => feedback(errorText(problem),"error"));
     }
     el("open-login").hidden = signedIn;
     if (signedIn && loginDialog.open) loginDialog.close();

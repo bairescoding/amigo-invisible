@@ -326,7 +326,7 @@ test("el sorteo directo abre el detalle modal con Mis sorteos detrás", () => {
 
 test("la inscripción informa por separado los errores de nombre y celular", () => {
   const ctx = {};
-  runInNewContext(between('  function enrollmentErrors','  function showEnrollmentField') +
+  runInNewContext(between('  function enrollmentErrors','  function errorText') +
     "\nthis.validate = enrollmentErrors; this.field = enrollmentField;",ctx);
   assert.equal(ctx.validate("Pepa","123","bad").join(","),"phone,email");
   assert.equal(ctx.validate(" ","123456","test@example.org").join(","),"full-name");
@@ -335,3 +335,35 @@ test("la inscripción informa por separado los errores de nombre y celular", () 
   assert.equal(ctx.field({code:"P0001",message:"El cupo ya se completó."}),null);
 });
 
+
+test("la autoinscripción usa la identidad de la sesión y descarta una sesión que cambia", async () => {
+  const ctx = {
+    usernameDomain: "@amigo-invisible.invalid",
+    accountUser: {id:"current",email:"PEPA@amigo-invisible.invalid",app_metadata:{amigo_auth:"username"}},
+    currentUser: "current",
+    profile: {display_name:"  Pepa   Ruiz ",contact_email:"pepa@example.org",avatar:"avatar"},
+    profileLoad: Promise.resolve()
+  };
+  runInNewContext(between("  function enrollmentErrors","  function errorText") +
+    between("  async function ownEnrollment","  function renderProfile") +
+    "\nthis.enroll = ownEnrollment;",ctx);
+  assert.deepEqual({...await ctx.enroll()},{
+    name:"Pepa Ruiz",email:"pepa@amigo-invisible.invalid",phone:"",avatar:"avatar"
+  });
+  ctx.profile = null;
+  assert.equal((await ctx.enroll()).name,"pepa");
+  const pending = ctx.enroll();
+  ctx.currentUser = "another";
+  assert.equal(await pending,null);
+});
+
+test("crear y editar ofrecen Inscribirme debajo de Agregar persona, sin formulario de autoinscripción", () => {
+  for (const prefix of ["draft","manual-member"]) {
+    const add = html.indexOf('id="' + prefix + '-add"');
+    const self = html.indexOf('id="' + prefix + '-self"');
+    const editor = html.indexOf('id="' + prefix + '-editor"');
+    assert.ok(add >= 0 && add < self && self < editor);
+  }
+  assert.doesNotMatch(html,/<form id="join"/);
+  assert.match(html,/<button id="join-submit" type="button">Inscribirme<\/button>/);
+});

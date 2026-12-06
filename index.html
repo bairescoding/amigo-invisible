@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.18.5">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
-<link rel="stylesheet" href="./styles/event.css?v=1.15.3">
+<link rel="stylesheet" href="./styles/event.css?v=1.18.6">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
 <link rel="stylesheet" href="./styles/story.css?v=1.18.5">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -163,7 +163,7 @@
 <p id="date-preview" role="status">El cierre debe ser posterior a hoy y anterior a la entrega.</p>
 <fieldset id="enrollment-options" class="nested">
 <legend>Inscripción</legend>
-<p>Elegí a las personas y agregalas a mano desde el detalle del sorteo.</p>
+<p>Podés agregar participantes acá o desde el detalle del sorteo mientras la inscripción esté abierta.</p>
 <label for="link-enrollment"><input id="link-enrollment" type="checkbox" checked> Permitir inscripción por código o enlace</label>
 </fieldset>
 <div id="manual-capacity" hidden><label for="mode">Cupo de participantes</label>
@@ -172,19 +172,22 @@
 <fieldset class="nested">
 <legend>Participantes</legend>
 <ul id="draft-people"></ul>
+<div class="participant-actions">
 <button id="draft-add" type="button" class="secondary" aria-controls="draft-editor" aria-expanded="false">Agregar persona</button>
+<button id="draft-self" type="button" class="secondary">Inscribirme</button>
+</div>
 <div id="draft-editor" class="nested" hidden>
 <label for="draft-email">Correo electrónico</label><input id="draft-email" type="email" maxlength="254">
 <label for="draft-name">Usuario</label><input id="draft-name" maxlength="120">
 <label for="draft-phone">Celular (opcional)</label><input id="draft-phone" type="tel" maxlength="35">
-<div class="profile-actions">
+<div class="profile-actions participant-form-actions">
 <button id="draft-save" type="button">Confirmar</button>
 <button id="draft-cancel" type="button" class="secondary">Cancelar</button>
 <button id="draft-remove" type="button" class="danger" hidden>Eliminar</button>
 </div>
 </div>
 </fieldset>
-<div class="profile-actions">
+<div class="profile-actions participant-form-actions">
 <button id="create-submit" type="submit"><span class="ui-icon icon-plus story-icon" aria-hidden="true">+</span>Crear sorteo</button>
 <button id="cancel-create" class="secondary" type="button">Cancelar</button>
 </div>
@@ -220,12 +223,15 @@
 <section id="manual-members" aria-labelledby="manual-members-title" hidden>
 <h3 id="manual-members-title">Gestionar participantes</h3>
 <ul id="manual-member-list"></ul>
+<div class="participant-actions">
 <button id="manual-member-add" type="button" class="secondary" aria-controls="manual-member-editor" aria-expanded="false">Agregar persona</button>
+<button id="manual-member-self" type="button" class="secondary">Inscribirme</button>
+</div>
 <div id="manual-member-editor" class="nested" hidden>
 <label for="manual-member-email">Correo electrónico</label><input id="manual-member-email" type="email" maxlength="254">
 <label for="manual-member-name">Usuario</label><input id="manual-member-name" maxlength="120">
 <label for="manual-member-phone">Celular (opcional)</label><input id="manual-member-phone" type="tel" maxlength="35">
-<div class="profile-actions">
+<div class="profile-actions participant-form-actions">
 <button id="manual-member-save" type="button">Confirmar</button>
 <button id="manual-member-cancel" type="button" class="secondary">Cancelar</button>
 <button id="manual-member-remove" type="button" class="danger" hidden>Eliminar</button>
@@ -250,13 +256,9 @@
 <div><dt><span class="ui-icon icon-gift" aria-hidden="true">✦</span>Entrega del regalo</dt><dd id="gift-status"></dd></div>
 </dl>
 </section>
-<form id="join" class="nested" hidden>
-<h3 id="join-title"></h3>
-<label for="full-name">Usuario</label><input id="full-name" autocomplete="name" placeholder="Ej.: Juana" minlength="1" maxlength="120" required aria-describedby="full-name-error"><p id="full-name-error" class="field-error" hidden></p>
-<label for="phone">Celular</label><input id="phone" type="tel" autocomplete="tel" placeholder="Ej.: +54 9 11 1234 5678" maxlength="35" required aria-describedby="phone-error"><p id="phone-error" class="field-error" hidden></p>
-<div id="join-email-field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-error"><p id="email-error" class="field-error" hidden></p></div>
-<button id="join-submit">Inscribirme</button>
-</form>
+<div id="join" class="profile-actions participant-form-actions" hidden>
+<button id="join-submit" type="button">Inscribirme</button>
+</div>
 <div class="profile-actions" id="draw-actions" hidden>
 <button id="run" type="button" hidden><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Hacer el sorteo</button>
 <button id="redraw" type="button" class="secondary" aria-controls="redraw-form" aria-expanded="false" hidden>Volver a sortear</button>
@@ -324,15 +326,15 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.5">v1.18.5</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.6">v1.18.6</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.5</h2>
-<ul><li>El encabezado deja más espacio debajo de la barra de estado del iPhone.</li><li>El aviso de actualización muestra las novedades siempre desplegadas y centra el botón Actualizar app.</li></ul>
+<h2>v1.18.6</h2>
+<ul><li>Inscribite con los datos de tu cuenta al crear o editar un sorteo, o al abrir una invitación.</li><li>Los botones de participantes y creación se ajustan al ancho de la pantalla.</li></ul>
 </section>
 </dialog>
 <script type="module">
@@ -371,6 +373,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.17.1"></script>
+<script type="module" src="./scripts/app.js?v=1.18.6"></script>
 </body>
 </html>
