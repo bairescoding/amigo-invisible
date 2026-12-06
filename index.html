@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
 <link rel="stylesheet" href="./styles/event.css?v=1.15.3">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.16.2">
+<link rel="stylesheet" href="./styles/story.css?v=1.17.0">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/story/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -47,6 +47,17 @@
 </details>
 </div>
 </header>
+<aside id="app-update" aria-label="Actualización de Amigo Invisible" hidden>
+<p id="app-update-message" role="status"></p>
+<div class="profile-actions">
+<button id="app-update-now" type="button">Actualizar app</button>
+<button id="app-update-later" type="button" class="secondary">Ahora no</button>
+</div>
+<details id="app-update-notes" hidden>
+<summary>Novedades de esta versión</summary>
+<ul id="app-update-list"></ul>
+</details>
+</aside>
 <dialog id="profile-dialog" aria-labelledby="profile-title">
 <div class="dialog-heading"><h2 id="profile-title">Editar perfil</h2><button type="button" id="close-profile" class="secondary" aria-label="Cerrar edición de perfil">×</button></div>
 <form id="profile-form" class="nested">
@@ -314,16 +325,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.16.2">v1.16.2</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.17.0">v1.17.0</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.16.2</h2>
+<h2>v1.17.0</h2>
 <ul>
-<li>Agregar como app muestra su ícono de instalación en el menú del perfil.</li>
+<li>Amigo Invisible avisa cuando hay una versión nueva y te deja elegir cuándo actualizar.</li>
 </ul>
 </section>
 </dialog>
@@ -361,6 +372,7 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 </div>
 <button type="button" id="whatsapp-site" aria-describedby="whatsapp-position-help" aria-label="Compartir sitio por WhatsApp" title="Compartir sitio por WhatsApp"><span class="whatsapp-face" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg></span></button>
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
+<script src="./scripts/update-app.js?v=1.17.0" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
 <script type="module" src="./scripts/app.js?v=1.15.3"></script>
 </body>

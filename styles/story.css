@@ -323,3 +323,16 @@ body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { ba
 #account #install-app-instructions { line-height: 1.45; }
 
 .icon-install.story-icon { background-image: url('../assets/story/install.svg'); flex: 0 0 19px; }
+
+#app-update {
+  position: sticky;
+  top: 4.5rem;
+  z-index: 5;
+  margin-block: .65rem;
+  padding: .8rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+}
+#app-update-message { margin: 0 0 .5rem; font-weight: 700; }
+#app-update-notes { margin-top: .5rem; }

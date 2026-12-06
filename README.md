@@ -71,3 +71,7 @@ Aplicá `supabase/fechas-avisos-sorteo.sql` después de `supabase/aviso-correo-s
 ### Actualización 1.15.1
 
 Aplicá `supabase/acciones-aviso-sorteo.sql` después de `supabase/fechas-avisos-sorteo.sql`.
+
+### Actualización 1.17.0
+
+GitHub Pages genera `version.json` a partir de la versión visible y de `#current-release`. Al publicar, actualizá ambos valores y reemplazá las notas por las de la versión nueva. La app consulta ese archivo al abrirse o volver al primer plano.

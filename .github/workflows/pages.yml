@@ -28,6 +28,7 @@ jobs:
           cp -r assets scripts styles _site/
           python3 - <<'PY'
           import json, os, re
+          from html import unescape
           from pathlib import Path
           url = os.environ["SUPABASE_URL"]
           key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
@@ -38,6 +39,17 @@ jobs:
           Path("_site/config.js").write_text(
               f"export const supabaseUrl = {json.dumps(url)};\n"
               f"export const supabasePublishableKey = {json.dumps(key)};\n",
+              encoding="utf-8",
+          )
+          html = Path("_site/index.html").read_text(encoding="utf-8")
+          version = re.search(r'<button id="site-version"[^>]*>v(\d+\.\d+\.\d+)</button>', html)
+          release = re.search(r'<section id="current-release">([\s\S]*?)</section>', html)
+          if not version or not release or f"<h2>v{version[1]}</h2>" not in release[1]:
+              raise SystemExit("La versión visible y las notas de versión deben coincidir.")
+          notes = [unescape(re.sub(r"<[^>]+>", "", item)).strip()
+                   for item in re.findall(r"<li>([\s\S]*?)</li>", release[1])]
+          Path("_site/version.json").write_text(
+              json.dumps({"version": version[1], "notes": notes}, ensure_ascii=False) + "\n",
               encoding="utf-8",
           )
           PY
