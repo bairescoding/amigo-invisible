@@ -46,7 +46,9 @@ test("accesos públicos y de invitación presentes",()=>{
  assert.ok(app.includes("shareActions.append(share, whatsapp)"));
  assert.ok(app.includes("if (!shown?.owner) return;"));
  assert.ok(app.includes("shareDrawWhatsApp(event, link.href)"));
- assert.ok(app.includes('shareDrawWhatsApp(shown, el("invite").value)'));
+ assert.ok(app.includes('shareDrawWhatsApp(draw.event,draw.url)'));
+ assert.match(html, /id="share-invite"[^\n]*gift-icon/);
+ assert.doesNotMatch(html, /id="(?:invite|copy)"/);
 });
 
 const floatingShare = readFileSync(join(__dirname, "../scripts/floating-share.js"), "utf8");

@@ -5,7 +5,7 @@
   background: linear-gradient(145deg, #f9fdff, #d9edfd);
 }
 .event-calendar h3 { margin: 0 0 .6rem; }
-.calendar-nav, .invite-row { display: flex; align-items: center; gap: .5rem; }
+.calendar-nav { display: flex; align-items: center; gap: .5rem; }
 .calendar-nav { justify-content: space-between; margin-bottom: .4rem; }
 #calendar-month { font-weight: 700; text-align: center; }
 .calendar-grid { width: 100%; table-layout: fixed; border-spacing: 2px; text-align: center; }
@@ -74,8 +74,6 @@
   object-fit: cover;
   font-size: .75rem;
 }
-.invite-row input { flex: 1; min-width: 0; }
-#share .invite-row button { flex: none; margin: 0; min-width: 2.75rem; }
 .event-heading { display: flex; align-items: baseline; gap: .5rem .75rem; flex-wrap: wrap; }
 .event-history {
   background: #ffd478;
@@ -186,7 +184,6 @@
 .database-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .database-actions button { margin: 0; }
 
-#share .invite-row .whatsapp-share { flex:none; }
 
 .admin-table-scroll { overflow-x: auto; margin-block: .75rem; }
 .admin-table { width: 100%; border-collapse: collapse; text-align: start; font-size: .9rem; }
@@ -228,3 +225,6 @@
 }
 .participant-editor-card .participant-avatar { flex: 0 0 auto; }
 :is(#draft-editor,#manual-member-editor) { margin-top: .65rem; }
+
+#share .gift-share-actions { flex-wrap: wrap; }
+#share .gift-share-actions > button { margin: 0; }

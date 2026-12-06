@@ -634,8 +634,6 @@ try {
     renderParticipants(event);
     el("share").hidden = !event.owner || statuses.historical;
     const inviteCode = event.join_code ?? event.notice_code;
-    el("invite-label").textContent = event.link_enrollment === false ? "Enlace de acceso" : "Enlace de invitación";
-    el("invite").value = eventLink(inviteCode ?? current);
     el("invite-code-line").hidden = !inviteCode;
     el("invite-code").textContent = inviteCode ?? "";
     el("run").hidden = !event.can_draw;
@@ -845,6 +843,24 @@ try {
     dismissEvent();
   });
 
+  function setupDrawShare(button,getDraw) {
+    button.append(svgIcon(["M12 15V3m-4 4 4-4 4 4","M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"]));
+    button.addEventListener("click",async () => {
+      const draw = getDraw();
+      if (!draw || isHistoricalNotice(draw.event)) return;
+      const {event,url} = draw;
+      try {
+        if (navigator.share) await navigator.share({title:event.title,url});
+        else {
+          await navigator.clipboard.writeText(url);
+          feedback("Enlace copiado.","success");
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") feedback("No pudimos compartir el enlace.","error");
+      }
+    });
+  }
+
   function drawCard(event) {
     const card = document.createElement("li");
     card.className = "gift-card";
@@ -872,18 +888,7 @@ try {
     share.type = "button";
     share.className = "secondary gift-icon";
     share.setAttribute("aria-label","Compartir enlace de " + event.title);
-    share.append(svgIcon(["M12 15V3m-4 4 4-4 4 4","M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"]));
-    share.addEventListener("click",async () => {
-      try {
-        if (navigator.share) await navigator.share({title:event.title,url:link.href});
-        else {
-          await navigator.clipboard.writeText(link.href);
-          feedback("Enlace copiado.","success");
-        }
-      } catch (error) {
-        if (error.name !== "AbortError") feedback("No pudimos compartir el enlace. Podés copiarlo desde el detalle.","error");
-      }
-    });
+    setupDrawShare(share,() => ({event,url:link.href}));
 
     const header = document.createElement("div");
     header.className = "gift-card-heading";
@@ -1194,13 +1199,15 @@ try {
   }
 
   el("email-draw").addEventListener("click",() => openDrawEmail(shown,current,el("email-draw")));
+  function currentDrawShare() {
+    if (!shown?.owner || !current || isHistoricalNotice(shown)) return null;
+    return {event:shown,url:eventLink(shown.join_code ?? shown.notice_code ?? current)};
+  }
+
+  setupDrawShare(el("share-invite"),currentDrawShare);
   el("whatsapp-invite").addEventListener("click", () => {
-    if (!shown?.owner) return;
-    shareDrawWhatsApp(shown, el("invite").value);
-  });
-  el("copy").addEventListener("click",async () => {
-    try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado.","success"); }
-    catch { el("invite").focus(); el("invite").select(); feedback("Enlace seleccionado para copiar."); }
+    const draw = currentDrawShare();
+    if (draw) shareDrawWhatsApp(draw.event,draw.url);
   });
 
   const pendingKey = "amigo-invitation";
