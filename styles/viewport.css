@@ -9,6 +9,7 @@ body {
 }
 @media (display-mode: standalone) {
   body {
+    padding-top:calc(env(safe-area-inset-top, 0px) + 1rem);
     padding-right:max(.25rem, env(safe-area-inset-right, 0px));
     padding-bottom:max(1rem, env(safe-area-inset-bottom, 0px));
     padding-left:max(.25rem, env(safe-area-inset-left, 0px));

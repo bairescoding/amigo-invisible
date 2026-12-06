@@ -337,4 +337,8 @@ body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { ba
 }
 #app-update::backdrop { background: #17283a77; }
 #app-update-message { margin: 0 0 .75rem; font-size: clamp(1.15rem, 5vw, 1.5rem); }
-#app-update-notes { margin-top: .5rem; }
+#app-update-notes { margin-block: .75rem; }
+#app-update-notes-title { margin: 0; font-size: 1rem; }
+#app-update-list { margin-block: .4rem 0; padding-inline-start: 1.25rem; }
+#app-update-list li + li { margin-top: .3rem; }
+.app-update-actions { display: flex; justify-content: center; margin-top: 1rem; }

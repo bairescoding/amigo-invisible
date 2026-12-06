@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 1.18.5
+
+- Separa el encabezado de la barra de estado del iPhone y muestra las novedades de actualización con el botón centrado.
+
 ## 1.18.4
 
 - Respeta el área segura del iPhone para el encabezado, el contenido, la navegación y el pie de la app instalada.

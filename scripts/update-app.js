@@ -37,7 +37,6 @@
         li.textContent = item;
         return li;
       }));
-      notes.open = false;
       notes.hidden = items.length === 0;
       message.textContent = "Amigo Invisible v" + latest + " está disponible.";
       if (!notice.open) notice.showModal();
