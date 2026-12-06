@@ -219,9 +219,12 @@
 #enrollment-options { min-inline-size: 0; }
 #link-enrollment { display: inline-block; width: auto; padding: 0; margin-inline-end: .35rem; }
 
-:is(#manual-member-list,#draft-people) li {
-  border: 1px solid var(--line);
-  border-radius: .75rem;
-  padding: .65rem;
+.participant-editor-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  text-align: start;
 }
+.participant-editor-card .participant-avatar { flex: 0 0 auto; }
 :is(#draft-editor,#manual-member-editor) { margin-top: .65rem; }

@@ -426,16 +426,16 @@ try {
     function render(people) {
       el(listId).replaceChildren(...people.map(person => {
         const item = document.createElement("li");
-        const identity = document.createElement("span");
-        identity.textContent = person.name + " · " + person.email;
-        const edit = document.createElement("button");
-        edit.type = "button";
-        edit.className = "secondary";
-        edit.textContent = "Editar";
-        edit.setAttribute("aria-label","Editar a " + person.name);
-        edit.setAttribute("aria-controls",editor.id);
-        edit.addEventListener("click",() => open(person));
-        item.append(identity,edit);
+        const card = document.createElement("button");
+        const name = document.createElement("span");
+        card.type = "button";
+        card.className = "secondary participant-editor-card";
+        name.textContent = person.name;
+        card.setAttribute("aria-label","Editar a " + person.name);
+        card.setAttribute("aria-controls",editor.id);
+        card.append(participantAvatar(person.name,person.avatar),name);
+        card.addEventListener("click",() => open(person));
+        item.append(card);
         return item;
       }));
     }
@@ -554,27 +554,30 @@ try {
     el("participants-empty").hidden = participants?.length !== 0;
     el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar}) => {
       const item = document.createElement("li");
-      const initials = document.createElement("span");
-      initials.className = "participant-avatar";
-      initials.textContent = name.trim().split(/\s+/).slice(0,2)
-        .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es-AR") || "?";
-      initials.setAttribute("aria-hidden","true");
-      if (avatar) {
-        const image = document.createElement("img");
-        image.className = "participant-avatar";
-        image.alt = "";
-        image.loading = "lazy";
-        image.addEventListener("error",() => image.replaceWith(initials),{once:true});
-        image.src = avatar;
-        item.append(image);
-      } else {
-        item.append(initials);
-      }
+      item.append(participantAvatar(name,avatar));
       const label = document.createElement("span");
       label.textContent = name;
       item.append(label);
       return item;
     }));
+  }
+
+  function participantAvatar(name,avatar) {
+    const initials = document.createElement("span");
+    initials.className = "participant-avatar";
+    initials.textContent = name.trim().split(/\s+/).slice(0,2)
+      .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es-AR") || "?";
+    initials.setAttribute("aria-hidden","true");
+    if (avatar) {
+      const image = document.createElement("img");
+      image.className = "participant-avatar";
+      image.alt = "";
+      image.loading = "lazy";
+      image.addEventListener("error",() => image.replaceWith(initials),{once:true});
+      image.src = avatar;
+      return image;
+    }
+    return initials;
   }
 
   function render(event) {
