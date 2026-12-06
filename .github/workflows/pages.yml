@@ -71,10 +71,10 @@ jobs:
         working-directory: release
         env:
           ADOPT_BASELINE: ${{ inputs.adopt_baseline || false }}
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL }}
-        run: bash "$GITHUB_WORKSPACE/supabase/desplegar.sh"
+        run: python3 "$GITHUB_WORKSPACE/supabase/ci/desplegar-api.py"
       - name: Desplegar Edge Functions
         if: vars.SUPABASE_DEPLOY_EDGE_FUNCTIONS == 'true'
         env:
