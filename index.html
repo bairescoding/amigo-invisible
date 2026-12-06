@@ -157,10 +157,13 @@
 <fieldset class="nested">
 <legend>Participantes</legend>
 <ul id="draft-people"></ul>
+<button id="draft-add" type="button" class="secondary" aria-controls="draft-editor" aria-expanded="false">Agregar persona</button>
+<div id="draft-editor" hidden>
 <label for="draft-email">Correo electrónico</label><input id="draft-email" type="email" maxlength="254">
 <label for="draft-name">Nombre y apellido</label><input id="draft-name" maxlength="120">
 <label for="draft-phone">Celular (opcional)</label><input id="draft-phone" type="tel" maxlength="35">
-<div class="profile-actions"><button id="draft-save" type="button" class="secondary">Agregar persona</button><button id="draft-cancel" type="button" class="secondary" hidden>Cancelar edición</button></div>
+<div class="profile-actions"><button id="draft-save" type="button">Confirmar</button><button id="draft-cancel" type="button" class="secondary">Cancelar</button></div>
+</div>
 </fieldset>
 <div class="profile-actions">
 <button id="create-submit" type="submit"><span class="ui-icon icon-plus story-icon" aria-hidden="true">+</span>Crear sorteo</button>
@@ -302,15 +305,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.12.1">v1.12.1</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.12.2">v1.12.2</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.12.1</h2>
+<h2>v1.12.2</h2>
 <ul>
+<li>Al crear un sorteo, Agregar persona abre los campos y Confirmar guarda la persona en la lista.</li>
 <li>Agregar, editar y eliminar participantes tiene botones propios en el detalle del sorteo.</li>
 <li>Podés cargar participantes al crear un sorteo y eliminar sorteos vigentes con confirmación.</li>
 <li>Quien organiza puede agregar participantes por correo y editar sus datos hasta el cierre.</li>
@@ -361,6 +365,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 </div>
 <button type="button" id="whatsapp-site" aria-describedby="whatsapp-position-help" aria-label="Compartir sitio por WhatsApp" title="Compartir sitio por WhatsApp"><span class="whatsapp-face" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg></span></button>
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
-<script type="module" src="./scripts/app.js?v=1.12.1"></script>
+<script type="module" src="./scripts/app.js?v=1.12.2"></script>
 </body>
 </html>

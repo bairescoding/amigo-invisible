@@ -424,25 +424,37 @@ try {
   function resetDraftEditor() {
     draftIndex = null;
     for (const field of ["email","name","phone"]) draftField(field).value = "";
-    draftField("save").textContent = "Agregar persona";
-    draftField("cancel").hidden = true;
+    draftField("editor").hidden = true;
+    draftField("add").setAttribute("aria-expanded","false");
+  }
+
+  function showDraftEditor(index = null) {
+    resetDraftEditor();
+    draftIndex = index;
+    if (index !== null) {
+      for (const field of ["email","name","phone"]) draftField(field).value = draftPeople[index][field];
+    }
+    draftField("editor").hidden = false;
+    draftField("add").setAttribute("aria-expanded","true");
+    draftField("email").focus();
   }
 
   function renderDraftPeople() {
-    el("draft-people").replaceChildren(...draftPeople.map((person,index) => personRow(person,() => {
-      draftIndex = index;
-      for (const field of ["email","name","phone"]) draftField(field).value = person[field];
-      draftField("save").textContent = "Guardar cambios";
-      draftField("cancel").hidden = false;
-      draftField("email").focus();
-    },() => {
+    el("draft-people").replaceChildren(...draftPeople.map((person,index) => personRow(person,() => showDraftEditor(index),() => {
       draftPeople.splice(index,1);
       resetDraftEditor();
       renderDraftPeople();
     })));
   }
 
-  draftField("cancel").addEventListener("click",resetDraftEditor);
+  draftField("add").addEventListener("click",() => {
+    if (draftField("editor").hidden) showDraftEditor();
+    else draftField("email").focus();
+  });
+  draftField("cancel").addEventListener("click",() => {
+    resetDraftEditor();
+    draftField("add").focus();
+  });
   draftField("save").addEventListener("click",() => {
     const name = draftField("name").value.trim().replace(/\s+/g," ");
     const email = draftField("email").value.trim().toLowerCase();
@@ -459,6 +471,7 @@ try {
     draftPeople[draftIndex ?? draftPeople.length] = {name,email,phone};
     resetDraftEditor();
     renderDraftPeople();
+    draftField("add").focus();
     feedback("");
   });
 
@@ -1063,8 +1076,8 @@ try {
       const gift = el("gift").value;
       const linked = el("link-enrollment").checked;
       const fixed = !linked && el("mode").value === "fixed";
-      if (["name","email","phone"].some(field => draftField(field).value.trim())) {
-        throw new Error("Guardá o cancelá la persona que estás cargando antes de crear el sorteo.");
+      if (!draftField("editor").hidden) {
+        throw new Error("Confirmá o cancelá la persona que estás cargando antes de crear el sorteo.");
       }
       const capacity = Number(el("cap").value);
       if (!validCreateDates(close,gift,localDate())) throw new Error("Elegí un cierre posterior a hoy y anterior a la entrega.");
