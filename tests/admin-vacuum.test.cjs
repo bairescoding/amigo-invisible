@@ -7,7 +7,7 @@ const {runInNewContext} = require("node:vm");
 
 const source = readFileSync(join(__dirname,"../supabase/functions/compactar-base/index.ts"),"utf8");
 const handler = stripTypeScriptTypes(source.replace(/^import .*\n/gm,""));
-const origin = "https://christiangrimberg.github.io";
+const siteOrigin = "https://otra-cuenta.github.io";
 
 function fixture({admin = true, locked = false} = {}) {
   let serve;
@@ -22,15 +22,16 @@ function fixture({admin = true, locked = false} = {}) {
   connection.release = () => {commands.push("release");};
   runInNewContext(handler,{
     Response,
-    Deno:{env:{get:key=>key},serve:fn=>{serve=fn;}},
+    siteOrigin,
+    Deno:{env:{get:key=>key === "AMIGO_DB_URL" ? undefined : key},serve:fn=>{serve=fn;}},
     createClient:()=>({
       auth:{getUser:async ()=>({data:{user:{id:"actor"}}})},
       rpc:async ()=>({data:admin})
     }),
     postgres:()=>({reserve:async ()=>connection,end:async ()=>{commands.push("end");}})
   });
-  return {commands,request:()=>serve(new Request(origin+"/",{
-    method:"POST",headers:{Origin:origin,Authorization:"Bearer test"}
+  return {commands,request:()=>serve(new Request(siteOrigin+"/",{
+    method:"POST",headers:{Origin:siteOrigin,Authorization:"Bearer test"}
   }))};
 }
 

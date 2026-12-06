@@ -89,7 +89,16 @@ GitHub Pages genera `version.json` a partir de la versión visible y de `#curren
 
 4. En GitHub Settings → Secrets and variables → Actions, creá el secreto `GLOBAL_ADMIN_EMAIL` con el mismo correo y las variables `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` de tu proyecto. El secreto es obligatorio para publicar. Para sincronizarlo automáticamente, agregá SUPABASE_DB_URL como secreto de Actions (Supabase Connect → Session pooler → URI con contraseña y sslmode=require). Si falta, mantené el correo manualmente en SQL Editor. Nunca guardes esa URI en el código.
 5. En Supabase Auth configurá Site URL y Redirect URLs con la URL de Pages de tu copia. Configurá Google si lo vas a usar. El administrador debe ingresar con una identidad cuyo correo de autenticación esté verificado (no basta el correo de contacto de una cuenta local).
-6. Las Edge Functions requieren adaptar el origen permitido a tu dominio y desplegarlas en tu proyecto; esta dependencia aún no está automatizada.
+6. Configurá y desplegá las Edge Functions según la sección siguiente.
 7. En GitHub Settings → Pages elegí GitHub Actions. Habilitá Actions en el fork y ejecutá Publicar en GitHub Pages.
 
 Nunca publiques credenciales administrativas ni el correo del administrador en config.js. La autorización se comprueba en Supabase. La instalación limpia completa aún requiere validación.
+
+
+## Edge Functions en una copia propia
+
+En **Supabase → Edge Functions → Secrets**, configurá `AMIGO_SITE_ORIGIN` con el origen HTTPS del sitio. Para `https://mi-cuenta.github.io/amigo-invisible/`, usá `https://mi-cuenta.github.io`. Si usás un dominio propio, ingresá su origen. Las tres funciones rechazan las solicitudes si falta este valor, es inválido o el origen de la solicitud es distinto.
+
+Desplegá `registrar-usuario`, `restablecer-contrasena` y `compactar-base` desde el repositorio, incluyendo su importación compartida en `supabase/functions/_shared/`. Conservá la configuración de verificación JWT de cada función al actualizar una instalación existente. La función de registro se usa antes de iniciar sesión y las otras dos verifican la sesión y el rol de administrador en Supabase.
+
+Si habilitás la compactación, configurá también `AMIGO_DB_URL` como secreto de Edge Functions, con la URI de conexión de ese proyecto. La función admite la variable anterior `SUPABASE_DB_URL` como alternativa para instalaciones existentes. El secreto de GitHub Actions se configura por separado si querés sincronizar al administrador durante la publicación.

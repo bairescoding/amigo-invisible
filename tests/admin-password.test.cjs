@@ -6,9 +6,9 @@ const {stripTypeScriptTypes} = require("node:module");
 const {runInNewContext} = require("node:vm");
 
 const source = readFileSync(join(__dirname,"../supabase/functions/restablecer-contrasena/index.ts"),"utf8");
-const handler = stripTypeScriptTypes(source.replace(/^import .*\n/,""));
+const handler = stripTypeScriptTypes(source.replace(/^import .*\n/gm,""));
 const userId = "00000000-0000-4000-8000-000000000001";
-const origin = "https://christiangrimberg.github.io";
+const siteOrigin = "https://otra-cuenta.github.io";
 
 function fixture({valid = true, admin = true, social = false} = {}) {
   const calls = [];
@@ -18,8 +18,8 @@ function fixture({valid = true, admin = true, social = false} = {}) {
   };
   let serve;
   runInNewContext(handler,{
-    TextDecoder, TextEncoder, Response,
-    Deno:{env:{get:key=>key},serve:fn=>{serve=fn;}},
+    TextDecoder, TextEncoder, Response, siteOrigin,
+    Deno:{env:{get:key=>key === "AMIGO_DB_URL" ? undefined : key},serve:fn=>{serve=fn;}},
     createClient(_url,key) {
       if (key === "SUPABASE_ANON_KEY") return {rpc:async () => ({data:admin})};
       return {
@@ -34,8 +34,8 @@ function fixture({valid = true, admin = true, social = false} = {}) {
       };
     }
   });
-  return {calls,request:()=>serve(new Request(origin+"/",{
-    method:"POST",headers:{Origin:origin,Authorization:"Bearer test"},
+  return {calls,request:()=>serve(new Request(siteOrigin+"/",{
+    method:"POST",headers:{Origin:siteOrigin,Authorization:"Bearer test"},
     body:JSON.stringify({userId,password:"example-only-8"})
   }))};
 }

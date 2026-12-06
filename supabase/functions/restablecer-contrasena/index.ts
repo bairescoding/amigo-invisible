@@ -1,12 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
+import { siteOrigin } from "../_shared/site-origin.ts";
 
-const origin = "https://christiangrimberg.github.io";
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const auth = {persistSession:false,autoRefreshToken:false};
 const server = createClient(url,serviceKey,{auth});
 const headers = {
-  "Access-Control-Allow-Origin":origin,
+  ...(siteOrigin ? {"Access-Control-Allow-Origin":siteOrigin} : {}),
   "Access-Control-Allow-Methods":"POST, OPTIONS",
   "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-region, x-sb-client-platform, x-sb-client-platform-version, x-sb-client-runtime, x-sb-client-runtime-version",
   "Cache-Control":"no-store",
@@ -15,7 +15,7 @@ const headers = {
 const respond = (status:number,code:string) => Response.json({code},{status,headers});
 
 Deno.serve(async request => {
-  if (request.headers.get("Origin") !== origin) return respond(403,"forbidden");
+  if (!siteOrigin || request.headers.get("Origin") !== siteOrigin) return respond(403,"forbidden");
   if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
   if (request.method !== "POST") return respond(405,"method_not_allowed");
   const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
