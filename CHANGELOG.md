@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 1.18.9
+
+- Corrige la restauración en proyectos que exigen una cláusula WHERE en las operaciones de borrado. Los respaldos anteriores siguen siendo compatibles.
+- Aplicá `supabase/restauracion-borrado-explicito.sql` antes de publicar GitHub Pages.
+
 ## 1.18.8
 
 - Permite elegir un mínimo de 4 a 64 caracteres para contraseñas locales y frases de respaldo. El mínimo inicial sigue siendo 8.

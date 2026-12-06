@@ -36,6 +36,7 @@ const migrationFiles = [
   'autoinscripcion.sql',
   'seguridad-cuentas.sql',
   'respaldo-aplicacion.sql',
+  'restauracion-borrado-explicito.sql',
 ];
 
 const sqlFiles = readdirSync(__dirname).filter((name) => name.endsWith('.sql'));

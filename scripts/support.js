@@ -302,7 +302,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
           (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : "."));
       }
       const [snapshot,response] = await Promise.all([
-        rpc("admin_export_backup"),fetch(new URL("../schema.sql?v=1.18.8",import.meta.url),{cache:"no-store"})
+        rpc("admin_export_backup"),fetch(new URL("../schema.sql?v=1.18.9",import.meta.url),{cache:"no-store"})
       ]);
       if (!response.ok) throw new Error("No pudimos obtener el esquema versionado del sitio.");
       const schema = await response.text();
@@ -362,7 +362,17 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       labeled(confirmationForm,"Escribí RESTAURAR para reemplazar los datos actuales",confirmation);
       submit(confirmationForm,"Restaurar datos",action,async () => {
         if (currentBackup !== backup) return;
-        await rpc("admin_restore_backup",{p_snapshot:backup.snapshot,p_confirmation:confirmation.value,p_preview:false});
+        try {
+          await rpc("admin_restore_backup",{p_snapshot:backup.snapshot,p_confirmation:confirmation.value,p_preview:false});
+        } catch (error) {
+          if (error.code === "21000" && error.message?.includes("requires a WHERE clause")) {
+            throw new Error("Supabase rechazó el reemplazo. La restauración se revirtió. Verificá que esté aplicada la última migración.");
+          }
+          if (error.code === "55P03" || error.code === "40P01") {
+            throw new Error("La base está ocupada. La restauración se revirtió. Volvé a intentar en unos minutos.");
+          }
+          throw error;
+        }
         importForm.reset();
         feedback("Respaldo restaurado.","success");
         await load("admin");
