@@ -316,3 +316,7 @@ body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { ba
   min-width: 0;
   text-align: start;
 }
+
+#install-app { margin-block: .65rem; padding: .8rem; background: var(--wash); border: 1px solid var(--line); border-radius: .9rem; }
+#install-app .profile-actions { margin-top: .45rem; }
+#install-app-instructions { margin: .5rem 0 0; }
