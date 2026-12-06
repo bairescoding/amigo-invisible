@@ -321,3 +321,5 @@ body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { ba
 
 #account .account-actions > #install-app-open[hidden] { display: none; }
 #account #install-app-instructions { line-height: 1.45; }
+
+.icon-install.story-icon { background-image: url('../assets/story/install.svg'); flex: 0 0 19px; }
