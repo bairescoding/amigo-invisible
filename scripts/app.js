@@ -136,6 +136,19 @@ function invitationKey(value) {
 }
 const invitation = invitationKey(params.get("s") ?? params.get("sorteo"));
 const eventLink = id => new URL((uuid.test(id) ? "?sorteo=" : "?s=") + id, root).href;
+function drawMailto({title,code,emails},link) {
+  const to = emails.map(email => encodeURIComponent(email).replace("%40","@")).join(",");
+  const subject = "Resultado de Amigo Invisible · " + title.replace(/\s+/g," ").trim();
+  const body = [
+    "¡Ya está listo el sorteo de Amigo Invisible!",
+    "Sorteo: " + title,
+    "Enlace: " + link,
+    "Código: " + code,
+    "Iniciá sesión con tu cuenta para ver en privado a quién te tocó."
+  ].join("\r\n\r\n");
+  return "mailto:" + to + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+}
+
 const dateFmt = new Intl.DateTimeFormat("es-AR", {dateStyle:"medium", timeZone:"UTC"});
 const ms = 86400000;
 const dateTime = date => Date.parse(date + "T00:00:00Z");
@@ -609,6 +622,7 @@ try {
     el("invite-code-line").hidden = !event.join_code;
     el("invite-code").textContent = event.join_code ?? "";
     el("run").hidden = !event.can_draw;
+    el("email-draw").hidden = !(event.owner && event.drawn);
     el("redraw").hidden = !event.can_redraw;
     if (changedDraw || !event.can_redraw) resetRedraw();
     renderManualMembers(event);
@@ -1120,6 +1134,19 @@ try {
       await rpc("draw",{p_event:current});
       await loadEvent();
       feedback("Sorteo realizado.","success");
+    });
+  });
+  el("email-draw").addEventListener("click",() => {
+    if (!shown?.owner || !shown.drawn) return;
+    const id = current;
+    const user = currentUser;
+    action(el("email-draw"),async () => {
+      const info = await rpc("draw_email_info",{p_event:id});
+      if (current !== id || currentUser !== user) return;
+      if (!info.emails.length) throw new Error("No hay participantes con un correo de contacto disponible.");
+      const href = drawMailto(info,eventLink(info.code));
+      if (info.missing) feedback("Hay participantes sin correo de contacto disponible. Revisá los destinatarios del borrador.","info");
+      location.assign(href);
     });
   });
   el("whatsapp-invite").addEventListener("click", () => {

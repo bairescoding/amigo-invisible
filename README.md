@@ -59,3 +59,7 @@ Aplicá `supabase/avatares-gestion-participantes.sql` y después `supabase/usuar
 ### Actualización 1.13.0
 
 Aplicá `supabase/sorteo-aleatorio-y-repeticion.sql` después de `supabase/usuario-participantes.sql` y `supabase/modalidad-inscripcion.sql`. Al actualizar la versión, reemplazá la lista de notas en `index.html` por las novedades de esa versión.
+
+### Actualización 1.14.0
+
+Aplicá `supabase/aviso-correo-sorteo.sql` después de `supabase/sorteo-aleatorio-y-repeticion.sql`. El aviso abre un borrador en el cliente de correo del organizador.
