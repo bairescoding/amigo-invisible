@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 1.18.8
+
+- Permite elegir un mínimo de 4 a 64 caracteres para contraseñas locales y frases de respaldo. El mínimo inicial sigue siendo 8.
+- Agrega respaldo cifrado de esquema y registros, y restauración con vista previa y confirmación.
+- Aplicá `supabase/respaldo-aplicacion.sql` y actualizá `registrar-usuario` antes de publicar GitHub Pages.
+
 ## 1.18.7
 
 - Agrega política de contraseñas locales configurable, restablecimiento de un solo uso con vencimiento de 24 horas y bloqueo de ingreso por cuenta.

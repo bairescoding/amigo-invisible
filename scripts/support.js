@@ -1,3 +1,4 @@
+import { validBackupPhrase, encryptBackup, decryptBackup, downloadBackup } from "./backup.js?v=1.18.8";
 export function adminEditRules(row, close, today) {
   const changed = close !== row.close_date;
   return {
@@ -24,6 +25,7 @@ const auditLabels = {
   "amigo_profiles.signup":"Alta de usuario",
   "amigo_profiles.admin_update":"Actualizó un perfil",
   "support_requests.insert":"Envió un pedido","support_requests.update":"Actualizó un pedido",
+  "database.restored":"Restauró un respaldo",
   "auth.account_blocked":"Deshabilitó el ingreso",
   "auth.account_unblocked":"Habilitó el ingreso",
   "auth.password_policy_updated":"Actualizó la política de contraseñas",
@@ -185,12 +187,12 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     const offset = offsets[page];
     const target = get(selectors[page]);
     target.setAttribute("aria-busy","true");
-    const paginated = page !== "admin" || !["database","security"].includes(view);
+    const paginated = page !== "admin" || !["database","security","backup"].includes(view);
     get(page+"-prev").hidden = get(page+"-next").hidden = !paginated;
     get(page+"-prev").disabled = get(page+"-next").disabled = true;
     try {
-      const security = page === "admin" && view === "security";
-      const {rows,has_more} = security
+      const loadsPolicy = page === "admin" && ["security","backup"].includes(view);
+      const {rows,has_more} = loadsPolicy
         ? {rows:[await rpc("password_policy")],has_more:false}
         : await rpc("panel_page",{p_view:page === "support" ? "my_support" : view,p_offset:offset});
       const states = page === "admin" && view === "users" && rows.length
@@ -278,6 +280,99 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     return item;
   }
 
+  function backupPanel(policy) {
+    const panel = build("div");
+    const exportForm = build("form");
+    exportForm.className = "nested";
+    exportForm.append(build("h3","Crear respaldo"),build("p",
+      "Descargá el esquema y los datos de la app en un solo archivo cifrado. Para respaldos reales, usá una frase larga y única."));
+    const phrase = input("password");
+    const repeat = input("password");
+    for (const field of [phrase,repeat]) {
+      field.required = true;
+      field.autocomplete = "new-password";
+    }
+    labeled(exportForm,"Frase de paso",phrase);
+    labeled(exportForm,"Repetí la frase de paso",repeat);
+    submit(exportForm,"Descargar respaldo",action,async () => {
+      const password = phrase.value;
+      if (password !== repeat.value) throw new Error("Las frases de paso no coinciden.");
+      if (!validBackupPhrase(password,policy)) {
+        throw new Error("La frase debe tener al menos " + policy.min_length + " caracteres y hasta 72 bytes" +
+          (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : "."));
+      }
+      const [snapshot,response] = await Promise.all([
+        rpc("admin_export_backup"),fetch(new URL("../schema.sql?v=1.18.8",import.meta.url),{cache:"no-store"})
+      ]);
+      if (!response.ok) throw new Error("No pudimos obtener el esquema versionado del sitio.");
+      const schema = await response.text();
+      if (!schema.startsWith("begin;")) throw new Error("El esquema publicado tiene un formato inválido.");
+      downloadBackup(await encryptBackup({schema,snapshot},password),
+        "amigo-invisible-" + new Date().toISOString().replace(/[:.]/g,"-") + ".amigobak");
+      exportForm.reset();
+      feedback("Respaldo cifrado generado.","success");
+    });
+
+    const importForm = build("form");
+    importForm.className = "nested";
+    importForm.append(build("h3","Restaurar respaldo"),build("p",
+      "La restauración reemplaza los datos de la app. Las cuentas asociadas deben existir en el proyecto con los mismos identificadores. El archivo no incluye credenciales, sesiones ni secretos de Supabase."));
+    const file = input("file");
+    file.accept = ".amigobak";
+    file.required = true;
+    const originalPhrase = input("password");
+    originalPhrase.required = true;
+    originalPhrase.autocomplete = "off";
+    labeled(importForm,"Archivo cifrado",file);
+    labeled(importForm,"Frase de paso del respaldo",originalPhrase);
+    const review = build("div");
+    let currentBackup;
+    function clearReview() {
+      currentBackup = undefined;
+      review.replaceChildren();
+    }
+    file.addEventListener("change",clearReview);
+    originalPhrase.addEventListener("input",clearReview);
+    importForm.addEventListener("reset",clearReview);
+    submit(importForm,"Abrir y verificar respaldo",action,async () => {
+      clearReview();
+      const selected = file.files[0];
+      const password = originalPhrase.value;
+      const backup = await decryptBackup(selected,password);
+      if (file.files[0] !== selected || originalPhrase.value !== password) return;
+      currentBackup = backup;
+      const extract = build("button","Descargar esquema SQL");
+      extract.type = "button";
+      extract.className = "secondary";
+      extract.addEventListener("click",() => {
+        downloadBackup(new Blob([backup.schema],{type:"text/plain"}),"amigo-invisible-esquema.sql");
+      });
+      review.append(extract);
+      const summary = await rpc("admin_restore_backup",{p_snapshot:backup.snapshot,p_confirmation:"",p_preview:true});
+      if (currentBackup !== backup) return;
+      const confirmationForm = build("form");
+      confirmationForm.className = "nested";
+      const confirmation = input("text");
+      confirmation.required = true;
+      confirmation.pattern = "RESTAURAR";
+      confirmation.autocomplete = "off";
+      confirmationForm.append(build("p",
+        "El respaldo contiene " + summary.events + " sorteos, " + summary.members +
+        " inscripciones y " + summary.profiles + " perfiles."));
+      labeled(confirmationForm,"Escribí RESTAURAR para reemplazar los datos actuales",confirmation);
+      submit(confirmationForm,"Restaurar datos",action,async () => {
+        if (currentBackup !== backup) return;
+        await rpc("admin_restore_backup",{p_snapshot:backup.snapshot,p_confirmation:confirmation.value,p_preview:false});
+        importForm.reset();
+        feedback("Respaldo restaurado.","success");
+        await load("admin");
+      });
+      review.append(confirmationForm);
+    });
+    panel.append(exportForm,importForm,review);
+    return panel;
+  }
+
   function render(page,view,row,openTicket) {
     if (page === "support") return conversation(page,row,openTicket);
     if (view === "support") return {
@@ -300,18 +395,19 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
           }
         });
       });
+    if (view === "backup") return backupPanel(row);
     if (view === "security") {
       const form = build("form");
       form.className = "nested";
       const minimum = input("number",row.min_length);
-      minimum.min = 8;
+      minimum.min = 4;
       minimum.max = 64;
       minimum.required = true;
       const complexity = input("checkbox");
       complexity.checked = row.complex;
-      labeled(form,"Largo mínimo de contraseña",minimum);
+      labeled(form,"Largo mínimo de contraseñas y frases de respaldo",minimum);
       labeled(form,"Exigir mayúsculas, minúsculas, números y símbolos",complexity);
-      form.append(build("p","Esta política se aplica a las cuentas locales al registrarse o cambiar su contraseña temporal."));
+      form.append(build("p","La misma política se aplica a las contraseñas de cuentas locales y a las frases de paso de los nuevos respaldos. El mínimo inicial es 8; podés elegir desde 4 para pruebas."));
       submit(form,"Guardar política",action,async () => {
         await rpc("admin_password_policy",{p_min_length:Number(minimum.value),p_complex:complexity.checked});
         feedback("Política guardada.","success");

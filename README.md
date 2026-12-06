@@ -80,3 +80,11 @@ En **Settings → Pages → Build and deployment**, elegí **GitHub Actions**. E
 Para una copia local, creá `config.js` a partir de `config.example.js` con los valores públicos del Supabase de desarrollo y serví el sitio por HTTP. Si usás Google en local, configurá también el origen local y su URL de retorno.
 
 Ejecutá las pruebas con `node --test tests/*.test.cjs`. Al preparar una versión, actualizá el número visible del pie de `index.html`, sus notas en `#current-release` y los parámetros de versión de los recursos modificados. GitHub Pages genera `version.json` con la versión y las notas actuales. El histórico vive en [CHANGELOG.md](CHANGELOG.md).
+
+## Respaldar y restaurar
+
+En **Administración → Respaldo y restauración**, elegí una frase de paso y descargá el archivo `.amigobak`. Contiene el esquema versionado y los registros de la aplicación, cifrados en el navegador. La frase sigue la política vigente al crear el respaldo. Para abrirlo se usa la frase original, incluso si la política cambió.
+
+Para restaurar, abrí el archivo, revisá el resumen y confirmá con `RESTAURAR`. Los datos de la app se reemplazan en una sola transacción. Las cuentas referenciadas deben existir con el mismo UUID en destino. Los proyectos nuevos requieren instalar el esquema de forma previa. El botón **Descargar esquema SQL** permite extraer el instalador del archivo; revisalo y contrastalo con `node supabase/instalar.cjs` antes de usarlo. La restauración web carga los registros en el esquema instalado y jamás ejecuta SQL del archivo.
+
+El respaldo incluye sorteos, participantes, perfiles, soporte, auditoría y política de contraseñas. Las identidades de Supabase Auth, contraseñas, sesiones, enlaces de recuperación y secretos del proyecto se gestionan en Supabase por separado.

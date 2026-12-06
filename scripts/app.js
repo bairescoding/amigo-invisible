@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.18.7";
+import { setupSupport } from "./support.js?v=1.18.8";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -232,7 +232,7 @@ function setLoginMode(createAccount) {
   const password = el("login-password");
   password.value = "";
   password.autocomplete = createAccount ? "new-password" : "current-password";
-  password.minLength = createAccount ? 8 : 0;
+  password.minLength = createAccount ? 4 : 0;
   setTemporaryPasswordMode(false);
   el("password-policy-hint").hidden = !createAccount;
   el("signup-email-field").hidden = !createAccount;
@@ -246,7 +246,7 @@ function setLoginMode(createAccount) {
   repeat.disabled = !createAccount;
   repeat.required = createAccount;
   el("repeat-password-field").hidden = !createAccount;
-  if (createAccount) el("password-policy-hint").textContent = "Usá al menos 8 caracteres, con mayúsculas, minúsculas, números y símbolos.";
+  if (createAccount) el("password-policy-hint").textContent = "La contraseña debe cumplir la política de seguridad de la app.";
 }
 function setTemporaryPasswordMode(active) {
   el("temporary-password-fields").hidden = !active;

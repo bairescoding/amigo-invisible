@@ -45,7 +45,7 @@ Deno.serve(async request => {
     return respond(400,"invalid_input");
   }
   if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username) ||
-      typeof password !== "string" || password.length < 8 || new TextEncoder().encode(password).length > 72) {
+      typeof password !== "string" || password.length < 4 || new TextEncoder().encode(password).length > 72) {
     return respond(400,"invalid_input");
   }
   const {data:allowed,error:budgetError} = await signupClient.rpc("amigo_signup_budget");
@@ -58,9 +58,18 @@ Deno.serve(async request => {
   if (lookupError) return respond(503,"temporarily_unavailable");
   if (inUse) return respond(409,"email_taken");
   // Esta dirección interna nunca corresponde a un buzón ni a una identidad de Google.
+  // Auth puede exigir un mínimo propio. Para 4 o 5 caracteres, ya validados
+  // por la política de la app, usamos su flujo de importación de bcrypt.
+  let credentials: {password:string} | {password_hash:string} = {password};
+  if ([...password].length < 6) {
+    const {data:hash,error:hashError} = await signupClient.rpc("amigo_registration_password_hash",{p_password:password});
+    if (hashError) return respond(503,"temporarily_unavailable");
+    if (typeof hash !== "string") return respond(400,"weak_password");
+    credentials = {password_hash:hash};
+  }
   const {error} = await signupClient.auth.admin.createUser({
     email:username + "@amigo-invisible.invalid",
-    password,
+    ...credentials,
     email_confirm:true,
     app_metadata:{amigo_auth:"username"},
     user_metadata:{amigo_signup_email:contactEmail}

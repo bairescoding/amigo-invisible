@@ -35,6 +35,7 @@ const migrationFiles = [
   'administrador-global.sql',
   'autoinscripcion.sql',
   'seguridad-cuentas.sql',
+  'respaldo-aplicacion.sql',
 ];
 
 const sqlFiles = readdirSync(__dirname).filter((name) => name.endsWith('.sql'));

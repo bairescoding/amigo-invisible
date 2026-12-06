@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname,'../scripts/support.js'),'utf8');
-const rules = import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const rules = import('../scripts/support.js');
 const today='2026-12-04';
 for (const [date,locked] of [['2026-12-03',true],[today,true],['2026-12-05',false]]) {
   test('cupo con cierre '+date,async()=>{
