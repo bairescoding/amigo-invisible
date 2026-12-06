@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 1.18.10
+
+- Muestra el identificador de auditoría en cada fila del historial y conserva la referencia al registro afectado.
+- Aplicá `supabase/identificadores-auditoria.sql` antes de publicar GitHub Pages.
+
 ## 1.18.9
 
 - Corrige la restauración en proyectos que exigen una cláusula WHERE en las operaciones de borrado. Los respaldos anteriores siguen siendo compatibles.

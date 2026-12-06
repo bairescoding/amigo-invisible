@@ -41,7 +41,7 @@ function card(title,detail) {
 const columns = {
   users:["Acciones","ID","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
   support:["Acciones","ID de soporte","Asunto","Estado","Fecha","Solicitante"],
-  audit:["ID del registro","Acción","Fecha","Usuario"],
+  audit:["ID de auditoría","Acción","Fecha","Usuario"],
   active:["Acciones","ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"],
   history:["ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"]
 };
@@ -302,7 +302,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
           (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : "."));
       }
       const [snapshot,response] = await Promise.all([
-        rpc("admin_export_backup"),fetch(new URL("../schema.sql?v=1.18.9",import.meta.url),{cache:"no-store"})
+        rpc("admin_export_backup"),fetch(new URL("../schema.sql?v=1.18.10",import.meta.url),{cache:"no-store"})
       ]);
       if (!response.ok) throw new Error("No pudimos obtener el esquema versionado del sitio.");
       const schema = await response.text();
@@ -492,8 +492,18 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       }
       return {cells,controls};
     }
-    if (view === "audit") return {cells:[row.target ? build("code",row.target) : "—",
-      auditLabels[row.action] || row.action,stamp(row.at),actorBadge(row.actor || "Sistema",row.actor_avatar)]};
+    if (view === "audit") {
+      const reference = build("div");
+      reference.className = "admin-audit-reference";
+      reference.append(build("code",row.entry_id || "—"));
+      if (row.target) {
+        const target = build("small","Registro afectado ");
+        target.append(build("code",row.target));
+        reference.append(target);
+      }
+      return {cells:[reference,auditLabels[row.action] || row.action,stamp(row.at),
+        actorBadge(row.actor || "Sistema",row.actor_avatar)]};
+    }
 
     const cells = [build("code",row.id),row.title,row.join_code ? build("code",row.join_code) : "—",row.drawn ? "Realizado" : "Pendiente",String(row.count),
       displayDate(row.close_date),displayDate(row.gift_date)];

@@ -234,3 +234,5 @@
 #share .gift-share-actions > button { margin: 0; }
 
 .temporary-password:not([hidden]) { display: block; margin-top: .65rem; overflow-wrap: anywhere; user-select: all; }
+
+.admin-audit-reference small { display: block; margin-top: .35rem; }
