@@ -3,20 +3,121 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      adopt_baseline:
+        description: Registrar la línea base v1.18.10 tras verificar la instalación manual existente
+        type: boolean
+        default: false
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: github-pages
 jobs:
+  package:
+    name: Generar y validar artefacto
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Ejecutar pruebas
+        run: node --test tests/*.test.cjs
+      - name: Empaquetar esquema y migraciones
+        run: |
+          mkdir -p release/supabase/migrations
+          node supabase/instalar.cjs > release/schema.sql
+          node supabase/instalar.cjs --baseline > release/supabase/migrations/20261206220000_linea_base.sql
+          shopt -s nullglob
+          for migration in supabase/migrations/*.sql; do
+            cp "$migration" release/supabase/migrations/
+          done
+          printf 'project_id = "amigo-invisible"\n' > release/supabase/config.toml
+          printf '%s\n' "$GITHUB_SHA" > release/commit.txt
+          (
+            cd release
+            sha256sum schema.sql commit.txt supabase/config.toml supabase/migrations/*.sql > SHA256SUMS
+          )
+      - uses: actions/upload-artifact@v4
+        id: package
+        with:
+          name: esquema-${{ github.sha }}-${{ github.run_attempt }}
+          path: release/
+          if-no-files-found: error
+
+  supabase:
+    name: Desplegar y verificar Supabase
+    needs: package
+    runs-on: ubuntu-latest
+    environment: supabase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v5
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          path: release
+      - name: Verificar el artefacto
+        working-directory: release
+        run: |
+          sha256sum --check SHA256SUMS
+          test "$(cat commit.txt)" = "$GITHUB_SHA"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Aplicar migraciones
+        working-directory: release
+        env:
+          ADOPT_BASELINE: ${{ inputs.adopt_baseline || false }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL }}
+        run: bash "$GITHUB_WORKSPACE/supabase/desplegar.sh"
+      - name: Desplegar Edge Functions
+        if: vars.SUPABASE_DEPLOY_EDGE_FUNCTIONS == 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          project_ref="${SUPABASE_URL#https://}"
+          project_ref="${project_ref%.supabase.co}"
+          supabase functions deploy registrar-usuario compactar-base --remote="$project_ref" --use-api --yes
+      - name: Verificar la API del proyecto
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$SUPABASE_PUBLISHABLE_KEY"
+          curl --silent --show-error --fail --retry 4 --retry-all-errors --max-time 15 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_URL/rest/v1/rpc/amigo_password_policy" | \
+            python3 -c 'import json,sys; p=json.load(sys.stdin); sys.exit(0 if type(p.get("min_length")) is int and type(p.get("complex")) is bool else 1)'
+
   pages:
+    name: Publicar el sitio
+    needs: [package, supabase]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v5
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          path: release
+      - name: Verificar el artefacto
+        working-directory: release
+        run: |
+          sha256sum --check SHA256SUMS
+          test "$(cat commit.txt)" = "$GITHUB_SHA"
       - uses: actions/configure-pages@v5
       - name: Preparar sitio
         env:
@@ -27,7 +128,7 @@ jobs:
           mkdir -p _site
           cp index.html privacidad.html manifest.webmanifest _site/
           cp -r assets scripts styles _site/
-          node supabase/instalar.cjs > _site/schema.sql
+          cp release/schema.sql _site/schema.sql
           python3 - <<'PY'
           import json, os, re
           from html import unescape
@@ -58,20 +159,6 @@ jobs:
               encoding="utf-8",
           )
           PY
-      - name: Sincronizar administrador global
-        env:
-          GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL }}
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "::warning::Sin SUPABASE_DB_URL: mantener configuración manual en Supabase."
-            exit 0
-          fi
-          PGSSLMODE=require psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -v admin_email="$GLOBAL_ADMIN_EMAIL" <<'SQL'
-          insert into amigo.global_admin_config(singleton,email)
-          values(true,lower(btrim(:'admin_email')))
-          on conflict(singleton) do update set email=excluded.email;
-          SQL
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_attempt }}

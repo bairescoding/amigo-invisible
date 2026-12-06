@@ -1,4 +1,4 @@
-const { readFileSync, readdirSync } = require('node:fs');
+const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 
 // SQL scripts in the order required for a new Supabase project.
@@ -46,16 +46,17 @@ if (sqlFiles.length !== new Set(migrationFiles).size ||
   throw new Error('Actualizá el orden de instalación para incluir todos los archivos SQL.');
 }
 
-const migrations = migrationFiles.map((name) => {
-  const source = readFileSync(join(__dirname, name), 'utf8').trim();
+function readMigration(directory, name) {
+  const source = readFileSync(join(directory, name), 'utf8').trim();
   const transaction = source.match(/^(?<preamble>(?:--[^\n]*\n)*)begin;\r?\n(?<sql>[\s\S]*)\r?\ncommit;$/i);
   const body = transaction ? transaction.groups.preamble + transaction.groups.sql : source;
   if (/^[ \t]*(?:begin|commit|rollback);[ \t]*\r?$/im.test(body)) {
     throw new Error(`Revisá los límites de transacción de ${name}.`);
   }
   return `-- ${name}\n${body}`;
-});
+}
 
+const migrations = migrationFiles.map(name => readMigration(__dirname, name));
 const requireNewDatabase = `do $fresh_install$
 begin
   if to_regnamespace('amigo') is not null
@@ -75,4 +76,20 @@ begin
 end
 $verify_install$;`;
 
-process.stdout.write(['begin;', requireNewDatabase, ...migrations, verifySchema, 'commit;', ''].join('\n\n'));
+const baseline = [requireNewDatabase, ...migrations, verifySchema];
+if (process.argv[2] === '--baseline') {
+  process.stdout.write([...baseline, ''].join('\n\n'));
+} else {
+  const directory = join(__dirname, 'migrations');
+  const pending = existsSync(directory)
+    ? readdirSync(directory).filter(name => name.endsWith('.sql')).sort() : [];
+  for (const name of pending) {
+    const version = name.split('_')[0];
+    if (!/^\d{14}_[a-z0-9_]+\.sql$/.test(name) || version <= '20261206220000' ||
+        pending.filter(file => file.startsWith(version + '_')).length !== 1) {
+      throw new Error(`Nombrá ${name} con una fecha única posterior a la línea base.`);
+    }
+  }
+  process.stdout.write(['begin;', ...baseline, ...pending.map(name => readMigration(directory, name)),
+    'commit;', ''].join('\n\n'));
+}

@@ -10,9 +10,9 @@ Creá un fork, clonalo y trabajá desde su rama `main`. Creá un proyecto Supaba
 
 La URL de Pages para un fork típico es `https://TU-CUENTA.github.io/amigo-invisible/`. Si cambiaste el nombre del repositorio o usás un dominio propio, adaptá la URL y el origen HTTPS de los ejemplos.
 
-### 2. Instalar el esquema
+### 2. Preparar el esquema
 
-Desde la raíz del fork, con Node.js instalado, ejecutá:
+Para instalaciones automáticas, GitHub Actions aplica la línea base y las migraciones en un proyecto vacío. Para una instalación manual, desde la raíz del fork, con Node.js instalado, ejecutá:
 
 ```sh
 node supabase/instalar.cjs > esquema-amigo.sql
@@ -62,9 +62,19 @@ En el fork, habilitá **Actions**. En **Settings → Secrets and variables → A
 | Variable | `SUPABASE_URL` | URL del proyecto, por ejemplo `https://TU-PROYECTO.supabase.co` |
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Clave publicable del mismo proyecto, con prefijo `sb_publishable_` |
 | Secreto | `GLOBAL_ADMIN_EMAIL` | El mismo correo verificado que configuraste en SQL |
-| Secreto opcional | `SUPABASE_DB_URL` | URI del Session pooler con contraseña y `sslmode=require`, solo si querés sincronizar el administrador al publicar |
+| Secreto | `SUPABASE_DB_URL` | URI del Session pooler del mismo proyecto con contraseña y `sslmode=require` |
 
-Cargá los secretos en sus paneles de configuración. El workflow genera `config.js` para el sitio con la URL de Supabase y la clave publicable.
+Cargá las variables en el repositorio para que los jobs de Supabase y Pages usen el mismo destino. Los secretos se pueden cargar en el repositorio. Para aislar el acceso a PostgreSQL, también podés guardar `SUPABASE_DB_URL` en el entorno de GitHub `supabase`. El workflow genera `config.js` únicamente con los valores públicos.
+
+El workflow prueba la app y genera un artefacto con `schema.sql`, la línea base y las migraciones del commit. Supabase descarga y verifica ese artefacto, aplica las migraciones pendientes y comprueba la API. Pages publica el sitio con el mismo esquema únicamente si Supabase pasó.
+
+Si querés desplegar también las Edge Functions con el sitio, configurá la variable `SUPABASE_DEPLOY_EDGE_FUNCTIONS=true` y el secreto `SUPABASE_ACCESS_TOKEN` en el entorno `supabase` o en el repositorio. El job despliega `registrar-usuario` y `compactar-base` por API, una vez aplicadas las migraciones y antes de publicar Pages. Configurá previamente los secretos de las funciones en Supabase como indica el paso 4.
+
+#### Primera ejecución con una base existente
+
+Verificá que el proyecto tenga instalados todos los cambios hasta la v1.18.10 y que el historial de migraciones esté vacío. Ejecutá manualmente **Publicar en GitHub Pages** desde `main` con `adopt_baseline` activado. Después de comprobar los objetos requeridos, el workflow registra la línea base en Supabase sin volver a ejecutar su SQL. Si ya hay migraciones registradas de otra fuente, el workflow se detiene para evitar mezclar historiales. En siguientes ejecuciones dejá la opción desactivada. Para bases vacías, el workflow ejecuta la línea base automáticamente.
+
+Para cambios de base posteriores, agregá scripts `YYYYMMDDHHMMSS_descripcion.sql` en `supabase/migrations/`, con fecha UTC única posterior a `20261206220000`. Los SQL históricos de la raíz de `supabase/` componen la línea base y deben quedar fijos. Las migraciones nuevas se agregan al instalador completo automáticamente.
 
 En **Settings → Pages → Build and deployment**, elegí **GitHub Actions**. En **Actions → Publicar en GitHub Pages**, ejecutá el workflow desde `main` y abrí el enlace publicado.
 
