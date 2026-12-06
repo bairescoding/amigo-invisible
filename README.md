@@ -4,7 +4,7 @@ Aplicación en español para organizar intercambios de regalos. El sitio se publ
 
 ## Publicación y versión
 
-GitHub Pages publica desde `main` y la raíz del repositorio. Antes de integrar un cambio, actualizá la versión semántica del pie de `index.html` y usá ese mismo valor en el parámetro de versión de los recursos modificados. Subí el parche para correcciones, la versión menor para funciones compatibles y la mayor para cambios incompatibles.
+GitHub Pages publica desde `main` mediante GitHub Actions. Antes de integrar un cambio, actualizá la versión semántica del pie de `index.html` y usá ese mismo valor en el parámetro de versión de los recursos modificados. Subí el parche para correcciones, la versión menor para funciones compatibles y la mayor para cambios incompatibles.
 
 ## Soporte y administración
 
@@ -87,7 +87,7 @@ GitHub Pages genera `version.json` a partir de la versión visible y de `#curren
    on conflict(singleton) do update set email=excluded.email;
    ```
 
-4. En GitHub Settings → Secrets and variables → Actions, creá el secreto `GLOBAL_ADMIN_EMAIL` con el mismo correo y las variables `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` de tu proyecto. El secreto es obligatorio para publicar, pero por ahora la sincronización con SQL Editor es manual; al cambiarlo actualizá ambos lugares.
+4. En GitHub Settings → Secrets and variables → Actions, creá el secreto `GLOBAL_ADMIN_EMAIL` con el mismo correo y las variables `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` de tu proyecto. El secreto es obligatorio para publicar. Para sincronizarlo automáticamente, agregá SUPABASE_DB_URL como secreto de Actions (Supabase Connect → Session pooler → URI con contraseña y sslmode=require). Si falta, mantené el correo manualmente en SQL Editor. Nunca guardes esa URI en el código.
 5. En Supabase Auth configurá Site URL y Redirect URLs con la URL de Pages de tu copia. Configurá Google si lo vas a usar. El administrador debe ingresar con una identidad cuyo correo de autenticación esté verificado (no basta el correo de contacto de una cuenta local).
 6. Las Edge Functions requieren adaptar el origen permitido a tu dominio y desplegarlas en tu proyecto; esta dependencia aún no está automatizada.
 7. En GitHub Settings → Pages elegí GitHub Actions. Habilitá Actions en el fork y ejecutá Publicar en GitHub Pages.

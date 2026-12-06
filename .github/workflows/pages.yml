@@ -57,6 +57,20 @@ jobs:
               encoding="utf-8",
           )
           PY
+      - name: Sincronizar administrador global
+        env:
+          GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::Sin SUPABASE_DB_URL: mantener configuración manual en Supabase."
+            exit 0
+          fi
+          PGSSLMODE=require psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -v admin_email="$GLOBAL_ADMIN_EMAIL" <<'SQL'
+          insert into amigo.global_admin_config(singleton,email)
+          values(true,lower(btrim(:'admin_email')))
+          on conflict(singleton) do update set email=excluded.email;
+          SQL
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_attempt }}
