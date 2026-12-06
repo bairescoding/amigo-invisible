@@ -132,7 +132,7 @@ function drawNoticeLines(event) {
     if (event.close) lines.push("Cierre de inscripción: " + format(event.close) + ". A partir de esa fecha se puede sortear.");
   }
   if (event.gift) lines.push("Entrega de regalos: " + format(event.gift));
-  const code = event.join_code ?? event.code;
+  const code = event.join_code ?? event.notice_code ?? event.code;
   if (code) lines.push("Código del sorteo: " + code);
   lines.push(event.drawn ? "Iniciá sesión para ver en privado a quién te tocó." : "Ingresá a Amigo Invisible para ver el sorteo.");
   return lines;
@@ -630,13 +630,13 @@ try {
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
     renderParticipants(event);
-    el("share").hidden = !event.owner || statuses.historical || event.link_enrollment === false;
-    el("whatsapp-private").hidden = !(event.owner && !statuses.historical && event.link_enrollment === false);
-    el("invite").value = eventLink(event.join_code ?? current);
-    el("invite-code-line").hidden = !event.join_code;
-    el("invite-code").textContent = event.join_code ?? "";
+    el("share").hidden = !event.owner || statuses.historical;
+    const inviteCode = event.join_code ?? event.notice_code;
+    el("invite-label").textContent = event.link_enrollment === false ? "Enlace de acceso" : "Enlace de invitación";
+    el("invite").value = eventLink(inviteCode ?? current);
+    el("invite-code-line").hidden = !inviteCode;
+    el("invite-code").textContent = inviteCode ?? "";
     el("run").hidden = !event.can_draw;
-    el("email-draw").hidden = !event.owner || statuses.historical;
     el("redraw").hidden = !event.can_redraw;
     if (changedDraw || !event.can_redraw) resetRedraw();
     renderManualMembers(event);
@@ -831,7 +831,7 @@ try {
     card.className = "gift-card";
     const heading = document.createElement("h3");
     const link = document.createElement("a");
-    link.href = eventLink(event.join_code ?? event.id);
+    link.href = eventLink(event.join_code ?? event.notice_code ?? event.id);
     link.textContent = event.title;
     heading.append(link);
     link.addEventListener("click",click => {
@@ -878,8 +878,18 @@ try {
     const shareActions = document.createElement("div");
     shareActions.className = "gift-share-actions";
     shareActions.append(share, whatsapp);
+    if (event.owner) {
+      const email = document.createElement("button");
+      email.type = "button";
+      email.className = "secondary gift-icon";
+      email.setAttribute("aria-label","Avisar por correo: " + event.title);
+      email.title = "Avisar por correo";
+      email.append(svgIcon(["M3 5h18v14H3z","m3 6 9 7 9-7"]));
+      email.addEventListener("click",() => openDrawEmail(event,event.id,email));
+      shareActions.append(email);
+    }
     header.append(heading);
-    if (event.link_enrollment !== false && !isHistoricalNotice(event)) header.append(shareActions);
+    if ((event.owner || event.link_enrollment !== false) && !isHistoricalNotice(event)) header.append(shareActions);
     const badges = document.createElement("ul");
     badges.className = "gift-card-status";
     for (const [label,kind,symbol] of [
@@ -1150,27 +1160,23 @@ try {
       feedback("Sorteo realizado.","success");
     });
   });
-  el("email-draw").addEventListener("click",() => {
-    if (!shown?.owner || isHistoricalNotice(shown)) return;
-    const id = current;
+  function openDrawEmail(event,id,button) {
+    if (!event?.owner || isHistoricalNotice(event)) return;
     const user = currentUser;
-    action(el("email-draw"),async () => {
+    return action(button,async () => {
       const info = await rpc("draw_email_info",{p_event:id});
-      if (current !== id || currentUser !== user) return;
+      if (currentUser !== user) return;
       if (!info.emails.length) throw new Error("No hay participantes con un correo de contacto disponible.");
       const href = drawMailto(info,eventLink(info.code));
       if (info.missing) feedback("Hay participantes sin correo de contacto disponible. Revisá los destinatarios del borrador.","info");
       location.assign(href);
     });
-  });
+  }
+
+  el("email-draw").addEventListener("click",() => openDrawEmail(shown,current,el("email-draw")));
   el("whatsapp-invite").addEventListener("click", () => {
     if (!shown?.owner) return;
     shareDrawWhatsApp(shown, el("invite").value);
-  });
-  el("whatsapp-private").addEventListener("click",() => {
-    if (!shown?.owner || isHistoricalNotice(shown)) return;
-    const code = shown.notice_code;
-    shareDrawWhatsApp({...shown,code},eventLink(code ?? current));
   });
   el("copy").addEventListener("click",async () => {
     try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado.","success"); }

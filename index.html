@@ -189,11 +189,12 @@
 </div>
 <div id="share" hidden>
 <p id="invite-code-line" hidden>Código del sorteo <strong id="invite-code"></strong></p>
-<label for="invite">Enlace de invitación</label>
+<label id="invite-label" for="invite">Enlace de invitación</label>
 <div class="invite-row">
 <input id="invite" readonly>
 <button id="copy" type="button" aria-label="Copiar enlace" title="Copiar enlace"><span class="ui-icon" aria-hidden="true">⧉</span></button>
 <button type="button" id="whatsapp-invite" class="secondary whatsapp-share" aria-label="Compartir invitación por WhatsApp" title="Compartir invitación por WhatsApp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg></button>
+<button id="email-draw" type="button" class="secondary gift-icon" aria-label="Avisar por correo" title="Avisar por correo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg></button>
 </div>
 </div>
 <div id="personal" hidden></div>
@@ -244,8 +245,6 @@
 <button id="join-submit">Inscribirme</button>
 </form>
 <button id="run" type="button" hidden><span class="ui-icon icon-draw" aria-hidden="true">↻</span>Hacer el sorteo</button>
-<button id="whatsapp-private" type="button" class="secondary" hidden>Avisar por WhatsApp</button>
-<button id="email-draw" type="button" class="secondary" hidden>Avisar por correo</button>
 <button id="redraw" type="button" class="secondary" aria-controls="redraw-form" aria-expanded="false" hidden>Volver a sortear</button>
 <form id="redraw-form" class="nested" hidden>
 <p>Se reemplazarán las asignaciones que los participantes ya pudieron consultar.</p>
@@ -307,17 +306,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.15.0">v1.15.0</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.15.1">v1.15.1</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.15.0</h2>
+<h2>v1.15.1</h2>
 <ul>
-<li>Correo y WhatsApp muestran el estado, las fechas y si el sorteo se hizo de nuevo.</li>
-<li>Los sorteos históricos no permiten enviar avisos.</li>
+<li>Avisar por correo aparece como ícono junto a Compartir y WhatsApp en los sorteos vigentes.</li>
 </ul>
 </section>
 </dialog>
@@ -355,6 +353,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 </div>
 <button type="button" id="whatsapp-site" aria-describedby="whatsapp-position-help" aria-label="Compartir sitio por WhatsApp" title="Compartir sitio por WhatsApp"><span class="whatsapp-face" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4.4-1.3l-2.8.7.7-2.8A8 8 0 0 1 12 4zm-3 3c-.5 0-1.5.7-1.5 2.1 0 2.8 3.6 6.5 6.8 7.2 1.4.3 2.7-.6 2.9-1.5.1-.5 0-.7-.4-.9l-2-1c-.4-.2-.6 0-.9.4l-.6.7c-1.5-.6-2.8-1.8-3.5-3.2l.6-.7c.2-.3.3-.5.1-.9l-.9-2c-.1-.2-.3-.2-.6-.2z"/></svg></span></button>
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
-<script type="module" src="./scripts/app.js?v=1.15.0"></script>
+<script type="module" src="./scripts/app.js?v=1.15.1"></script>
 </body>
 </html>
