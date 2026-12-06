@@ -396,193 +396,141 @@ try {
   el("date-picker-cancel").addEventListener("click",() => datePicker.close());
   el("date-picker-clear").addEventListener("click",() => saveCreateDate(""));
 
+  function peopleEditor(prefix,listId,{save,remove}) {
+    const field = name => el(prefix + "-" + name);
+    const editor = field("editor");
+    const add = field("add");
+    const removeButton = field("remove");
+    const keys = ["email","name","phone"];
+    let selected = null;
+    let saving = false;
+
+    function reset() {
+      selected = null;
+      for (const key of keys) field(key).value = "";
+      removeButton.hidden = true;
+      editor.hidden = true;
+      add.setAttribute("aria-expanded","false");
+    }
+
+    function open(person = null) {
+      if (saving) return;
+      selected = person;
+      for (const key of keys) field(key).value = person?.[key] ?? "";
+      removeButton.hidden = !person;
+      editor.hidden = false;
+      add.setAttribute("aria-expanded","true");
+      field("email").focus();
+    }
+
+    function render(people) {
+      el(listId).replaceChildren(...people.map(person => {
+        const item = document.createElement("li");
+        const identity = document.createElement("span");
+        identity.textContent = person.name + " · " + person.email;
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "secondary";
+        edit.textContent = "Editar";
+        edit.setAttribute("aria-label","Editar a " + person.name);
+        edit.setAttribute("aria-controls",editor.id);
+        edit.addEventListener("click",() => open(person));
+        item.append(identity,edit);
+        return item;
+      }));
+    }
+
+    async function run(button,work) {
+      if (saving) return;
+      saving = true;
+      try {
+        await action(button,async () => {
+          const active = selected;
+          await work();
+          if (!editor.hidden && active === selected) {
+            reset();
+            add.focus();
+          }
+        });
+      } finally {
+        saving = false;
+      }
+    }
+
+    add.addEventListener("click",() => open());
+    field("cancel").addEventListener("click",() => {
+      if (saving) return;
+      reset();
+      add.focus();
+    });
+    field("save").addEventListener("click",() => run(field("save"),async () => {
+      const name = field("name").value.trim().replace(/\s+/g," ");
+      const email = field("email").value.trim().toLowerCase();
+      const phone = field("phone").value.trim();
+      const errors = enrollmentErrors(name,phone,email).filter(key => key !== "phone" || phone);
+      if (errors.length || email.endsWith(".invalid")) {
+        throw new Error(enrollmentMessages[errors[0] ?? "email"]);
+      }
+      await save(selected,{name,email,phone});
+    }));
+    removeButton.addEventListener("click",() => {
+      const person = selected;
+      if (saving || !person || !confirm("¿Eliminar a " + person.name + " de la lista?")) return;
+      return run(removeButton,() => remove(person));
+    });
+    editor.addEventListener("keydown",event => {
+      if (event.key !== "Enter" || event.target.tagName !== "INPUT") return;
+      event.preventDefault();
+      field("save").click();
+    });
+    return {render,reset,hasPending:() => !editor.hidden};
+  }
+
   const draftPeople = [];
-  let draftIndex = null;
-  const draftField = name => el("draft-" + name);
-
-  function personButton(label,name,handler) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "secondary";
-    button.textContent = label;
-    button.setAttribute("aria-label",label + " a " + name);
-    button.addEventListener("click",() => handler(button));
-    return button;
-  }
-
-  function personRow(person,edit,remove) {
-    const item = document.createElement("li");
-    const identity = document.createElement("span");
-    identity.textContent = person.name + " · " + person.email;
-    const controls = document.createElement("div");
-    controls.className = "profile-actions";
-    controls.append(personButton("Modificar",person.name,edit),personButton("Quitar",person.name,remove));
-    item.append(identity,controls);
-    return item;
-  }
-
-  function resetDraftEditor() {
-    draftIndex = null;
-    for (const field of ["email","name","phone"]) draftField(field).value = "";
-    draftField("editor").hidden = true;
-    draftField("add").setAttribute("aria-expanded","false");
-  }
-
-  function showDraftEditor(index = null) {
-    resetDraftEditor();
-    draftIndex = index;
-    if (index !== null) {
-      for (const field of ["email","name","phone"]) draftField(field).value = draftPeople[index][field];
+  const draftEditor = peopleEditor("draft","draft-people",{
+    save(person,data) {
+      if (draftPeople.some(item => item !== person && item.email === data.email)) {
+        throw new Error("Ese correo ya está en la lista.");
+      }
+      if (person) Object.assign(person,data);
+      else draftPeople.push(data);
+      draftEditor.render(draftPeople);
+    },
+    remove(person) {
+      draftPeople.splice(draftPeople.indexOf(person),1);
+      draftEditor.render(draftPeople);
     }
-    draftField("editor").hidden = false;
-    draftField("add").setAttribute("aria-expanded","true");
-    draftField("email").focus();
-  }
-
-  function renderDraftPeople() {
-    el("draft-people").replaceChildren(...draftPeople.map((person,index) => personRow(person,() => showDraftEditor(index),() => {
-      draftPeople.splice(index,1);
-      resetDraftEditor();
-      renderDraftPeople();
-    })));
-  }
-
-  draftField("add").addEventListener("click",() => {
-    if (draftField("editor").hidden) showDraftEditor();
-    else draftField("email").focus();
-  });
-  draftField("cancel").addEventListener("click",() => {
-    resetDraftEditor();
-    draftField("add").focus();
-  });
-  draftField("save").addEventListener("click",() => {
-    const name = draftField("name").value.trim().replace(/\s+/g," ");
-    const email = draftField("email").value.trim().toLowerCase();
-    const phone = draftField("phone").value.trim();
-    const errors = enrollmentErrors(name,phone,email).filter(field => field !== "phone" || phone);
-    if (errors.length || email.endsWith(".invalid")) {
-      feedback(errors.length ? enrollmentMessages[errors[0]] : enrollmentMessages.email,"error");
-      return;
-    }
-    if (draftPeople.some((person,index) => index !== draftIndex && person.email === email)) {
-      feedback("Ese correo ya está en la lista.","error");
-      return;
-    }
-    draftPeople[draftIndex ?? draftPeople.length] = {name,email,phone};
-    resetDraftEditor();
-    renderDraftPeople();
-    draftField("add").focus();
-    feedback("");
   });
 
   const manualPanel = el("manual-members");
-  const manualForm = el("manual-member-form");
-  const memberPicker = el("manual-member-picker");
-  const memberChoice = el("manual-member-choice");
-  const addMemberButton = el("manual-add");
-  const editMemberButton = el("manual-edit");
-  const deleteMemberButton = el("manual-delete");
   let manualEvent = null;
-  let editedMember = null;
-  let manualMembers = [];
-  let pickerAction = null;
-
-  function resetManualForm() {
-    manualForm.reset();
-    manualForm.hidden = true;
-    memberPicker.hidden = true;
-    editedMember = null;
-    pickerAction = null;
-  }
-
-  function showManualForm(member) {
-    resetManualForm();
-    editedMember = member?.id ?? null;
-    el("manual-member-name").value = member?.name ?? "";
-    el("manual-member-email").value = member?.email ?? "";
-    el("manual-member-phone").value = member?.phone ?? "";
-    el("manual-member-submit").textContent = member ? "Guardar cambios" : "Agregar participante";
-    el("manual-member-cancel").hidden = false;
-    manualForm.hidden = false;
-    el("manual-member-email").focus();
-  }
+  const manualEditor = peopleEditor("manual-member","manual-member-list",{
+    async save(person,{name,email,phone}) {
+      const id = manualEvent;
+      await rpc("save_manual_member",{p_event:id,p_member:person?.id ?? null,p_name:name,p_email:email,p_phone:phone});
+      if (manualEvent !== id || current !== id) return;
+      await Promise.all([loadEvent(),loadMine()]);
+      feedback(person ? "Participante actualizado." : "Participante agregado.","success");
+    },
+    async remove(person) {
+      const id = manualEvent;
+      await rpc("remove_manual_member",{p_event:id,p_member:person.id});
+      if (manualEvent !== id || current !== id) return;
+      await Promise.all([loadEvent(),loadMine()]);
+      feedback("Participante eliminado.","success");
+    }
+  });
 
   function renderManualMembers(event) {
     const canManage = Boolean(event?.owner && event.can_add);
     const nextEvent = canManage ? current : null;
     if (nextEvent !== manualEvent) {
-      resetManualForm();
+      manualEditor.reset();
       manualEvent = nextEvent;
     }
     manualPanel.hidden = !canManage;
-    manualMembers = canManage ? event.manual_members ?? [] : [];
-    const selection = memberChoice.value;
-    memberChoice.replaceChildren(new Option("Elegí una persona",""),
-      ...manualMembers.map(member => new Option(member.name + " · " + member.email,member.id)));
-    if (manualMembers.some(member => member.id === selection)) memberChoice.value = selection;
-    editMemberButton.disabled = deleteMemberButton.disabled = !manualMembers.length;
-    if (!manualMembers.length && pickerAction) resetManualForm();
+    manualEditor.render(canManage ? event.manual_members ?? [] : []);
   }
-
-  function showMemberPicker(mode) {
-    resetManualForm();
-    pickerAction = mode;
-    const submit = el("manual-picker-submit");
-    submit.textContent = mode === "edit" ? "Editar participante" : "Eliminar participante";
-    submit.className = mode === "delete" ? "danger" : "";
-    memberChoice.value = "";
-    memberPicker.hidden = false;
-    memberChoice.focus();
-  }
-
-  addMemberButton.addEventListener("click",() => showManualForm());
-  editMemberButton.addEventListener("click",() => showMemberPicker("edit"));
-  deleteMemberButton.addEventListener("click",() => showMemberPicker("delete"));
-  el("manual-picker-cancel").addEventListener("click",() => {
-    const trigger = pickerAction === "edit" ? editMemberButton : deleteMemberButton;
-    resetManualForm();
-    trigger.focus();
-  });
-  el("manual-member-cancel").addEventListener("click",() => {
-    const trigger = editedMember ? editMemberButton : addMemberButton;
-    resetManualForm();
-    trigger.focus();
-  });
-  memberPicker.addEventListener("submit",event => {
-    event.preventDefault();
-    const eventId = manualEvent;
-    const member = manualMembers.find(item => item.id === memberChoice.value);
-    if (!eventId || eventId !== current || !member || !pickerAction) return;
-    if (pickerAction === "edit") {
-      showManualForm(member);
-      return;
-    }
-    if (!confirm("¿Eliminar a " + member.name + " del sorteo?")) return;
-    action(event.submitter,async () => {
-      await rpc("remove_manual_member",{p_event:eventId,p_member:member.id});
-      if (manualEvent !== eventId || current !== eventId) return;
-      resetManualForm();
-      await Promise.all([loadEvent(),loadMine()]);
-      addMemberButton.focus();
-      feedback("Participante eliminado.","success");
-    });
-  });
-  manualForm.addEventListener("submit",event => {
-    event.preventDefault();
-    const eventId = manualEvent;
-    const memberId = editedMember;
-    if (!eventId || eventId !== current) return;
-    action(event.submitter,async () => {
-      await rpc("save_manual_member",{
-        p_event:eventId,p_member:memberId,p_name:el("manual-member-name").value,
-        p_email:el("manual-member-email").value,p_phone:el("manual-member-phone").value
-      });
-      if (manualEvent !== eventId || current !== eventId) return;
-      if (editedMember === memberId) resetManualForm();
-      await Promise.all([loadEvent(),loadMine()]);
-      feedback(memberId ? "Participante actualizado." : "Participante agregado.","success");
-    });
-  });
 
   function eventMilestoneStatuses(event) {
     const pending = daysBetween(event.close,event.today);
@@ -1061,8 +1009,8 @@ try {
     el("gift-value").textContent = "Elegir fecha";
     el("close-value").textContent = "Elegir fecha";
     draftPeople.length = 0;
-    resetDraftEditor();
-    renderDraftPeople();
+    draftEditor.reset();
+    draftEditor.render(draftPeople);
     syncCapacity();
     feedback("");
     focusOnHash = "#workspace";
@@ -1076,7 +1024,7 @@ try {
       const gift = el("gift").value;
       const linked = el("link-enrollment").checked;
       const fixed = !linked && el("mode").value === "fixed";
-      if (!draftField("editor").hidden) {
+      if (draftEditor.hasPending()) {
         throw new Error("Confirmá o cancelá la persona que estás cargando antes de crear el sorteo.");
       }
       const capacity = Number(el("cap").value);
@@ -1334,8 +1282,8 @@ try {
       supportUI.reset();
       accountMenu.open = false;
       draftPeople.length = 0;
-      resetDraftEditor();
-      renderDraftPeople();
+      draftEditor.reset();
+      draftEditor.render(draftPeople);
       el("delete-draw").open = false;
       el("delete-draw-form").reset();
       el("join").reset();
