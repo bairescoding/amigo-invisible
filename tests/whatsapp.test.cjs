@@ -44,7 +44,7 @@ test("accesos públicos y de invitación presentes",()=>{
  assert.match(html, /id="whatsapp-invite"/);
  assert.ok(app.includes("shareWhatsApp(siteMessage, root.href)"));
  assert.ok(app.includes("shareActions.append(share, whatsapp)"));
- assert.ok(app.includes("if (!shown?.owner) return;"));
+ assert.ok(app.includes("if (!shown?.owner || !current || isHistoricalNotice(shown)) return null;"));
  assert.ok(app.includes("shareDrawWhatsApp(event, link.href)"));
  assert.ok(app.includes('shareDrawWhatsApp(draw.event,draw.url)'));
  assert.match(html, /id="share-invite"[^\n]*gift-icon/);
@@ -207,3 +207,4 @@ test("el primer toque sobre el botón atenuado lo reactiva y el siguiente compar
   send("click", {detail:0});
   assert.equal(shares(), 3);
 });
+

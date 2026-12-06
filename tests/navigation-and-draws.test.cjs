@@ -212,7 +212,7 @@ test("el calendario alinea las semanas de lunes a domingo y marca los hitos", ()
 test("el menú muestra las etiquetas nuevas y copiar tiene un nombre accesible", () => {
   assert.match(html, /href="#workspace"[^>]*>[^]*?<img[^>]*>Mis sorteos<\/a>/);
   assert.match(html, /href="#create-panel"[^>]*>[^]*?<img[^>]*>Nuevo<\/a>/);
-  assert.match(html, /id="invite" readonly>\s*<button id="copy"[^>]*aria-label="Copiar enlace"[^]*?<\/span><\/button>/);
+  assert.match(html, /id="share-invite"[^>]*aria-label="Compartir enlace"[^]*?id="whatsapp-invite"[^]*?id="email-draw"/);
 });
 
 test("el detalle distingue inscripción cerrada, sorteo realizado e histórico", () => {
@@ -334,3 +334,4 @@ test("la inscripción informa por separado los errores de nombre y celular", () 
   assert.equal(ctx.field({code:"23514",message:"members_phone_check"}),"phone");
   assert.equal(ctx.field({code:"P0001",message:"El cupo ya se completó."}),null);
 });
+
