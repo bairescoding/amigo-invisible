@@ -325,14 +325,16 @@ body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { ba
 .icon-install.story-icon { background-image: url('../assets/story/install.svg'); flex: 0 0 19px; }
 
 #app-update {
-  position: sticky;
-  top: 4.5rem;
-  z-index: 5;
-  margin-block: .65rem;
-  padding: .8rem;
+  box-sizing: border-box;
+  width: min(27rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  overflow: auto;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: .9rem;
+  border-radius: 1rem;
 }
-#app-update-message { margin: 0 0 .5rem; font-weight: 700; }
+#app-update::backdrop { background: #17283a77; }
+#app-update-message { margin: 0 0 .75rem; font-size: clamp(1.15rem, 5vw, 1.5rem); }
 #app-update-notes { margin-top: .5rem; }

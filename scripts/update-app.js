@@ -8,7 +8,6 @@
   const installedVersion = footerVersion.replace(/^v/,"");
   if (!validVersion.test(installedVersion)) return;
   let latest = null;
-  let dismissed = null;
   let checking = false;
 
   function compareVersions(left,right) {
@@ -30,7 +29,6 @@
           compareVersions(update.version,installedVersion) <= 0 ||
           (latest && compareVersions(update.version,latest) <= 0)) return;
       latest = update.version;
-      if (latest === dismissed) return;
       const items = Array.isArray(update.notes)
         ? update.notes.filter(item => typeof item === "string" && item.trim()).slice(0,20)
         : [];
@@ -42,7 +40,7 @@
       notes.open = false;
       notes.hidden = items.length === 0;
       message.textContent = "Amigo Invisible v" + latest + " está disponible.";
-      notice.hidden = false;
+      if (!notice.open) notice.showModal();
     } catch {
       // Una consulta fallida no afecta al resto de la app.
     } finally {
@@ -57,10 +55,7 @@
     url.searchParams.set("v",latest);
     location.replace(url.href);
   });
-  document.getElementById("app-update-later").addEventListener("click",() => {
-    dismissed = latest;
-    notice.hidden = true;
-  });
+  notice.addEventListener("cancel",event => event.preventDefault());
   document.addEventListener("visibilitychange",checkVersion);
   window.addEventListener("pageshow",event => { if (event.persisted) checkVersion(); });
   checkVersion();
