@@ -51,6 +51,9 @@ Deno.serve(async request => {
   const {data:allowed,error:budgetError} = await signupClient.rpc("amigo_signup_budget");
   if (budgetError) return respond(503,"temporarily_unavailable");
   if (!allowed) return respond(429,"signup_limit");
+  const {data:validPassword,error:policyError} = await signupClient.rpc("amigo_check_registration_password",{p_password:password});
+  if (policyError) return respond(503,"temporarily_unavailable");
+  if (!validPassword) return respond(400,"weak_password");
   const {data:inUse,error:lookupError} = await signupClient.rpc("amigo_email_in_use",{p_email:contactEmail});
   if (lookupError) return respond(503,"temporarily_unavailable");
   if (inUse) return respond(409,"email_taken");

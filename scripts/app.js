@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.12.5";
+import { setupSupport } from "./support.js?v=1.18.7";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -233,6 +233,8 @@ function setLoginMode(createAccount) {
   password.value = "";
   password.autocomplete = createAccount ? "new-password" : "current-password";
   password.minLength = createAccount ? 8 : 0;
+  setTemporaryPasswordMode(false);
+  el("password-policy-hint").hidden = !createAccount;
   el("signup-email-field").hidden = !createAccount;
   const contactEmail = el("signup-email");
   contactEmail.disabled = !createAccount;
@@ -244,7 +246,20 @@ function setLoginMode(createAccount) {
   repeat.disabled = !createAccount;
   repeat.required = createAccount;
   el("repeat-password-field").hidden = !createAccount;
-  if (createAccount) feedback("Usá un nombre de usuario de 3 a 30 caracteres y una contraseña de al menos 8.");
+  if (createAccount) el("password-policy-hint").textContent = "Usá al menos 8 caracteres, con mayúsculas, minúsculas, números y símbolos.";
+}
+function setTemporaryPasswordMode(active) {
+  el("temporary-password-fields").hidden = !active;
+  for (const id of ["temporary-new-password","temporary-repeat-password"]) {
+    const field = el(id);
+    field.disabled = !active;
+    field.required = active;
+    field.value = "";
+  }
+  if (active) {
+    el("email-submit").textContent = "Cambiar contraseña e iniciar sesión";
+    el("password-policy-hint").hidden = false;
+  }
 }
 el("open-login").addEventListener("click",() => loginDialog.showModal());
 const pendingCreateKey = "amigo-create-draw";
@@ -1353,21 +1368,6 @@ try {
     location.replace(root.href);
   }));
 
-  async function resetPassword(userId,password) {
-    const {data,error} = await client.functions.invoke("restablecer-contrasena",{body:{userId,password}});
-    if (error) {
-      const response = await error.context?.json?.().catch(() => null);
-      const messages = {
-        forbidden:"Solo el administrador global puede restablecer contraseñas.",
-        unauthorized:"Volvé a iniciar sesión.",
-        social_account:"La cuenta usa un proveedor externo.",
-        weak_password:"Elegí una contraseña más segura."
-      };
-      throw new Error(messages[response?.code] || "No pudimos confirmar el restablecimiento.");
-    }
-    if (!["updated","updated_without_audit"].includes(data?.code)) throw new Error("No pudimos confirmar el restablecimiento.");
-    return data.code;
-  }
   async function compactDatabase() {
     const {data,error} = await client.functions.invoke("compactar-base",{method:"POST"});
     if (error) {
@@ -1385,7 +1385,7 @@ try {
     }
     return data;
   }
-  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword,compactDatabase});
+  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase});
 
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
@@ -1485,6 +1485,19 @@ try {
     if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
   });
 
+  async function loadPasswordHint() {
+    const policy = await rpc("password_policy");
+    const hint = "Usá al menos " + policy.min_length + " caracteres" +
+      (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : ".");
+    el("password-policy-hint").textContent = hint;
+    el("login-password").minLength = registering ? policy.min_length : 0;
+    el("temporary-new-password").minLength = policy.min_length;
+    return hint;
+  }
+  el("auth-mode").addEventListener("click",() => {
+    if (registering) loadPasswordHint().catch(() => {});
+  });
+
   el("login-form").addEventListener("submit",event => {
     event.preventDefault();
     const isRegistration = registering;
@@ -1495,7 +1508,20 @@ try {
       feedback("Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.","error");
       return;
     }
-    if (isRegistration && new TextEncoder().encode(password).length > 72) {
+    const temporary = !isRegistration && /^AI-[a-f0-9]{40}$/.test(password);
+    if (temporary && el("temporary-password-fields").hidden) {
+      setTemporaryPasswordMode(true);
+      loadPasswordHint().catch(() => {});
+      el("temporary-new-password").focus();
+      return;
+    }
+    const changingPassword = !el("temporary-password-fields").hidden;
+    const nextPassword = el("temporary-new-password").value;
+    if (changingPassword && nextPassword !== el("temporary-repeat-password").value) {
+      feedback("Las contraseñas nuevas no coinciden.","error");
+      return;
+    }
+    if ((isRegistration || changingPassword) && new TextEncoder().encode(changingPassword ? nextPassword : password).length > 72) {
       feedback("Elegí una contraseña más corta.","error");
       return;
     }
@@ -1511,7 +1537,7 @@ try {
               email_taken:"Ese correo ya está asociado a una cuenta. Usá otro o iniciá sesión.",
               username_taken:"Ese nombre de usuario ya está en uso. Elegí otro o iniciá sesión.",
               signup_limit:"Hay muchas altas en este momento. Volvé a intentar en un minuto.",
-              weak_password:"Elegí una contraseña más segura e ingresala en ambos campos.",
+              weak_password:el("password-policy-hint").textContent,
               invalid_input:"Revisá el nombre de usuario, el correo y las contraseñas."
             };
             throw new Error(messages[result?.code] || "No pudimos crear la cuenta. Volvé a intentar.");
@@ -1521,8 +1547,21 @@ try {
           el("login-password").focus();
           feedback("Cuenta creada. Ingresá con tu usuario y contraseña.","success");
         } else {
-          const {error} = await client.auth.signInWithPassword({email:username+usernameDomain,password});
-          if (error) throw new Error("No pudimos iniciar sesión. Revisá el usuario y la contraseña.");
+          if (changingPassword) {
+            const changed = await rpc("finish_password_reset",{
+              p_username:username,p_temporary:password,p_password:nextPassword
+            });
+            if (!changed) throw new Error("La contraseña temporal no es válida o ya venció. Consultá a administración.");
+            setTemporaryPasswordMode(false);
+            el("password-policy-hint").hidden = true;
+            el("email-submit").textContent = "Iniciar sesión";
+            el("login-password").value = "";
+          }
+          const {error} = await client.auth.signInWithPassword({email:username+usernameDomain,
+            password:changingPassword ? nextPassword : password});
+          if (error) throw new Error(error.code === "user_banned" ? "El ingreso a esta cuenta está deshabilitado." :
+            changingPassword ? "Contraseña actualizada. Volvé a ingresar con tu contraseña nueva." :
+            "No pudimos iniciar sesión. Revisá el usuario y la contraseña.");
         }
       } finally { switchMode.disabled = false; }
     });

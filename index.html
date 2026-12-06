@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.18.5">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
-<link rel="stylesheet" href="./styles/event.css?v=1.18.6">
+<link rel="stylesheet" href="./styles/event.css?v=1.18.7">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
 <link rel="stylesheet" href="./styles/story.css?v=1.18.5">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -87,6 +87,11 @@
 <label for="login-username">Nombre de usuario</label><input id="login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,29}" required>
 <div id="signup-email-field" hidden><label for="signup-email">Correo de contacto</label><input id="signup-email" type="email" autocomplete="email" maxlength="254" disabled></div>
 <label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" required>
+<p id="password-policy-hint" hidden></p>
+<div id="temporary-password-fields" hidden>
+<label for="temporary-new-password">Nueva contraseña</label><input id="temporary-new-password" type="password" autocomplete="new-password" disabled>
+<label for="temporary-repeat-password">Repetí la nueva contraseña</label><input id="temporary-repeat-password" type="password" autocomplete="new-password" disabled>
+</div>
 <div id="repeat-password-field" hidden><label for="repeat-password">Repetí la contraseña</label><input id="repeat-password" type="password" autocomplete="new-password" disabled></div>
 <button type="button" id="google-login" class="secondary google-button">
 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -304,6 +309,7 @@
 <button type="button" class="secondary" data-admin-view="users" aria-haspopup="dialog">Usuarios registrados</button>
 <button type="button" class="secondary" data-admin-view="active" aria-haspopup="dialog">Sorteos vigentes</button>
 <button type="button" class="secondary" data-admin-view="history" aria-haspopup="dialog">Sorteos históricos</button>
+<button type="button" class="secondary" data-admin-view="security" aria-haspopup="dialog">Seguridad</button>
 <button type="button" class="secondary" data-admin-view="audit" aria-haspopup="dialog">Historial de acciones</button>
 <button type="button" class="secondary" data-admin-view="database" aria-haspopup="dialog">Espacio de la base de datos</button>
 </div>
@@ -326,15 +332,15 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.6">v1.18.6</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.7">v1.18.7</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.6</h2>
-<ul><li>Inscribite con los datos de tu cuenta al crear o editar un sorteo, o al abrir una invitación.</li><li>Los botones de participantes y creación se ajustan al ancho de la pantalla.</li></ul>
+<h2>v1.18.7</h2>
+<ul><li>Administración puede ajustar las reglas de contraseña, emitir contraseñas temporales y gestionar el ingreso de cuentas locales y de Google.</li></ul>
 </section>
 </dialog>
 <script type="module">
@@ -373,6 +379,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.6"></script>
+<script type="module" src="./scripts/app.js?v=1.18.7"></script>
 </body>
 </html>

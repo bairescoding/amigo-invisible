@@ -48,11 +48,10 @@ Desde el clon del fork, con la [CLI de Supabase](https://supabase.com/docs/guide
 ```sh
 supabase secrets set AMIGO_SITE_ORIGIN=https://TU-CUENTA.github.io --project-ref TU-PROYECTO
 supabase functions deploy registrar-usuario --project-ref TU-PROYECTO --no-verify-jwt
-supabase functions deploy restablecer-contrasena --project-ref TU-PROYECTO
 supabase functions deploy compactar-base --project-ref TU-PROYECTO
 ```
 
-El registro debe estar disponible antes del inicio de sesión. Las otras dos funciones comprueban la sesión y el rol de administrador. Si usás la función de compactación, configurá `AMIGO_DB_URL` como secreto de Edge Functions con la URI PostgreSQL del mismo proyecto. El código de las funciones y sus dependencias compartidas está en `supabase/functions/`.
+El registro debe estar disponible antes del inicio de sesión. La compactación comprueba la sesión y el rol de administrador. Si usás la función de compactación, configurá `AMIGO_DB_URL` como secreto de Edge Functions con la URI PostgreSQL del mismo proyecto. El código de las funciones y sus dependencias compartidas está en `supabase/functions/`.
 
 ### 5. Configurar GitHub Actions y publicar
 

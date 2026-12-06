@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 1.18.7
+
+- Agrega política de contraseñas locales configurable, restablecimiento de un solo uso con vencimiento de 24 horas y bloqueo de ingreso por cuenta.
+- Aplicá `supabase/seguridad-cuentas.sql` y desplegá `registrar-usuario` antes de publicar GitHub Pages. Retirá `restablecer-contrasena` del proyecto si ya estaba desplegada. El restablecimiento se realiza ahora mediante las funciones SQL versionadas.
+
 ## 1.18.6
 
 - Agrega inscripción con un toque al crear, editar o abrir un sorteo por invitación.

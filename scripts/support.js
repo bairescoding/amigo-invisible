@@ -24,6 +24,9 @@ const auditLabels = {
   "amigo_profiles.signup":"Alta de usuario",
   "amigo_profiles.admin_update":"Actualizó un perfil",
   "support_requests.insert":"Envió un pedido","support_requests.update":"Actualizó un pedido",
+  "auth.account_blocked":"Deshabilitó el ingreso",
+  "auth.account_unblocked":"Habilitó el ingreso",
+  "auth.password_policy_updated":"Actualizó la política de contraseñas",
   "auth.password_reset_by_admin":"Restableció una contraseña",
   "auth.login":"Inició sesión","auth.logout":"Cerró sesión","auth.user_signedup":"Registró una cuenta","auth.user_deleted":"Eliminó una cuenta"
 };
@@ -164,7 +167,7 @@ function ticketCard(ticket) {
   return item;
 }
 
-export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPassword,compactDatabase}) {
+export function setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase}) {
   const selectors = {support:"support-tickets",admin:"admin-results"};
   const offsets = {support:0,admin:0};
   const revisions = {support:0,admin:0};
@@ -182,13 +185,18 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     const offset = offsets[page];
     const target = get(selectors[page]);
     target.setAttribute("aria-busy","true");
-    const paginated = page !== "admin" || view !== "database";
+    const paginated = page !== "admin" || !["database","security"].includes(view);
     get(page+"-prev").hidden = get(page+"-next").hidden = !paginated;
     get(page+"-prev").disabled = get(page+"-next").disabled = true;
     try {
-      const {rows,has_more} = await rpc("panel_page",{p_view:page === "support" ? "my_support" : view,p_offset:offset});
+      const security = page === "admin" && view === "security";
+      const {rows,has_more} = security
+        ? {rows:[await rpc("password_policy")],has_more:false}
+        : await rpc("panel_page",{p_view:page === "support" ? "my_support" : view,p_offset:offset});
+      const states = page === "admin" && view === "users" && rows.length
+        ? await rpc("admin_account_states",{p_users:rows.map(row => row.id)}) : {};
       if (revision !== revisions[page]) return;
-      const rendered = rows.map(row => render(page,view,row,openTicket));
+      const rendered = rows.map(row => render(page,view,{...row,access:states[row.id]},openTicket));
       if (!rows.length) target.replaceChildren(build("p","No hay registros en esta página."));
       else if (page === "admin" && columns[view]) target.replaceChildren(dataTable(columns[view],rendered));
       else target.replaceChildren(...rendered);
@@ -292,10 +300,28 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
           }
         });
       });
+    if (view === "security") {
+      const form = build("form");
+      form.className = "nested";
+      const minimum = input("number",row.min_length);
+      minimum.min = 8;
+      minimum.max = 64;
+      minimum.required = true;
+      const complexity = input("checkbox");
+      complexity.checked = row.complex;
+      labeled(form,"Largo mínimo de contraseña",minimum);
+      labeled(form,"Exigir mayúsculas, minúsculas, números y símbolos",complexity);
+      form.append(build("p","Esta política se aplica a las cuentas locales al registrarse o cambiar su contraseña temporal."));
+      submit(form,"Guardar política",action,async () => {
+        await rpc("admin_password_policy",{p_min_length:Number(minimum.value),p_complex:complexity.checked});
+        feedback("Política guardada.","success");
+      });
+      return form;
+    }
     if (view === "users") {
       const nameLabel = row.name || row.username || "Cuenta";
       const cells = [build("code",row.id),actorBadge(nameLabel,row.avatar),
-        row.contact_email || "Sin correo",row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
+        row.contact_email || "Sin correo",row.access?.blocked ? row.method + " · Deshabilitado" : row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
       const edit = build("details");
       edit.append(build("summary","Editar usuario y correo"));
       const profileForm = build("form");
@@ -322,33 +348,43 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
         feedback("Perfil actualizado.","success");
       });
       edit.append(profileForm);
-      if (!row.can_reset) return {cells,controls:[edit]};
-      const details = build("details");
-      details.append(build("summary","Restablecer contraseña"));
-      const form = build("form");
-      form.className = "nested";
-      const password = input("password");
-      const repeat = input("password");
-      for (const field of [password,repeat]) {
-        field.autocomplete = "new-password";
-        field.required = true;
-        field.minLength = 8;
-      }
-      details.addEventListener("toggle",() => { if (!details.open) form.reset(); });
-      labeled(form,"Nueva contraseña",password);
-      labeled(form,"Repetí la nueva contraseña",repeat);
-      submit(form,"Restablecer contraseña",action,async () => {
-        if (password.value !== repeat.value) throw new Error("Las contraseñas no coinciden.");
-        if (new TextEncoder().encode(password.value).length > 72) throw new Error("Elegí una contraseña más corta.");
-        if (!confirm("¿Restablecer la contraseña de "+(row.username || row.name)+"?")) return;
-        const result = await resetPassword(row.id,password.value);
-        form.reset();
-        details.open = false;
-        feedback(result === "updated" ? "Contraseña restablecida." :
-          "Contraseña restablecida. El registro en el historial quedó pendiente.",result === "updated" ? "success" : "info");
+      const controls = [edit];
+      if (!row.access || row.access.protected) return {cells,controls};
+      const access = build("form");
+      access.className = "nested";
+      const blocked = row.access.blocked;
+      submit(access,blocked ? "Habilitar ingreso" : "Deshabilitar ingreso",action,async () => {
+        if (!confirm(blocked ? "¿Habilitar el ingreso a esta cuenta?" : "¿Deshabilitar el ingreso a esta cuenta?")) return;
+        await rpc("admin_set_account_access",{p_user:row.id,p_block:!blocked});
+        await load("admin");
+        feedback(blocked ? "Ingreso habilitado." : "Ingreso deshabilitado.","success");
       });
-      details.append(form);
-      return {cells,controls:[edit,details]};
+      controls.push(access);
+      if (row.can_reset && !blocked) {
+        const details = build("details");
+        details.append(build("summary","Restablecer contraseña"));
+        const form = build("form");
+        form.className = "nested";
+        const temporary = build("output");
+        temporary.hidden = true;
+        temporary.className = "temporary-password";
+        details.addEventListener("toggle",() => {
+          if (!details.open) {
+            temporary.textContent = "";
+            temporary.hidden = true;
+          }
+        });
+        submit(form,"Generar contraseña temporal",action,async () => {
+          if (!confirm("¿Invalidar la contraseña actual y generar una temporal?")) return;
+          const value = await rpc("admin_issue_password",{p_user:row.id});
+          temporary.textContent = "Válida por 24 horas y por un solo cambio: " + value;
+          temporary.hidden = false;
+        });
+        form.append(temporary);
+        details.append(form);
+        controls.push(details);
+      }
+      return {cells,controls};
     }
     if (view === "audit") return {cells:[row.target ? build("code",row.target) : "—",
       auditLabels[row.action] || row.action,stamp(row.at),actorBadge(row.actor || "Sistema",row.actor_avatar)]};
