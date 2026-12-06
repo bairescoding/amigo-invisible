@@ -464,14 +464,34 @@ try {
 
   const manualPanel = el("manual-members");
   const manualForm = el("manual-member-form");
+  const memberPicker = el("manual-member-picker");
+  const memberChoice = el("manual-member-choice");
+  const addMemberButton = el("manual-add");
+  const editMemberButton = el("manual-edit");
+  const deleteMemberButton = el("manual-delete");
   let manualEvent = null;
   let editedMember = null;
+  let manualMembers = [];
+  let pickerAction = null;
 
   function resetManualForm() {
     manualForm.reset();
+    manualForm.hidden = true;
+    memberPicker.hidden = true;
     editedMember = null;
-    el("manual-member-submit").textContent = "Agregar participante";
-    el("manual-member-cancel").hidden = true;
+    pickerAction = null;
+  }
+
+  function showManualForm(member) {
+    resetManualForm();
+    editedMember = member?.id ?? null;
+    el("manual-member-name").value = member?.name ?? "";
+    el("manual-member-email").value = member?.email ?? "";
+    el("manual-member-phone").value = member?.phone ?? "";
+    el("manual-member-submit").textContent = member ? "Guardar cambios" : "Agregar participante";
+    el("manual-member-cancel").hidden = false;
+    manualForm.hidden = false;
+    el("manual-member-email").focus();
   }
 
   function renderManualMembers(event) {
@@ -479,35 +499,60 @@ try {
     const nextEvent = canManage ? current : null;
     if (nextEvent !== manualEvent) {
       resetManualForm();
-      manualPanel.open = canManage && event.link_enrollment === false;
       manualEvent = nextEvent;
     }
     manualPanel.hidden = !canManage;
-    const members = canManage ? event.manual_members ?? [] : [];
-    el("manual-member-list").replaceChildren(...members.map(member => personRow(member,() => {
-      editedMember = member.id;
-      el("manual-member-name").value = member.name;
-      el("manual-member-email").value = member.email;
-      el("manual-member-phone").value = member.phone ?? "";
-      el("manual-member-submit").textContent = "Guardar cambios";
-      el("manual-member-cancel").hidden = false;
-      el("manual-member-email").focus();
-    },button => {
-      if (!confirm("¿Quitar a " + member.name + " del sorteo?")) return;
-      const eventId = manualEvent;
-      action(button,async () => {
-        await rpc("remove_manual_member",{p_event:eventId,p_member:member.id});
-        if (current !== eventId) return;
-        if (editedMember === member.id) resetManualForm();
-        await Promise.all([loadEvent(),loadMine()]);
-        feedback("Persona quitada.","success");
-      });
-    })));
+    manualMembers = canManage ? event.manual_members ?? [] : [];
+    const selection = memberChoice.value;
+    memberChoice.replaceChildren(new Option("Elegí una persona",""),
+      ...manualMembers.map(member => new Option(member.name + " · " + member.email,member.id)));
+    if (manualMembers.some(member => member.id === selection)) memberChoice.value = selection;
+    editMemberButton.disabled = deleteMemberButton.disabled = !manualMembers.length;
+    if (!manualMembers.length && pickerAction) resetManualForm();
   }
 
-  el("manual-member-cancel").addEventListener("click",() => {
+  function showMemberPicker(mode) {
     resetManualForm();
-    el("manual-member-email").focus();
+    pickerAction = mode;
+    const submit = el("manual-picker-submit");
+    submit.textContent = mode === "edit" ? "Editar participante" : "Eliminar participante";
+    submit.className = mode === "delete" ? "danger" : "";
+    memberChoice.value = "";
+    memberPicker.hidden = false;
+    memberChoice.focus();
+  }
+
+  addMemberButton.addEventListener("click",() => showManualForm());
+  editMemberButton.addEventListener("click",() => showMemberPicker("edit"));
+  deleteMemberButton.addEventListener("click",() => showMemberPicker("delete"));
+  el("manual-picker-cancel").addEventListener("click",() => {
+    const trigger = pickerAction === "edit" ? editMemberButton : deleteMemberButton;
+    resetManualForm();
+    trigger.focus();
+  });
+  el("manual-member-cancel").addEventListener("click",() => {
+    const trigger = editedMember ? editMemberButton : addMemberButton;
+    resetManualForm();
+    trigger.focus();
+  });
+  memberPicker.addEventListener("submit",event => {
+    event.preventDefault();
+    const eventId = manualEvent;
+    const member = manualMembers.find(item => item.id === memberChoice.value);
+    if (!eventId || eventId !== current || !member || !pickerAction) return;
+    if (pickerAction === "edit") {
+      showManualForm(member);
+      return;
+    }
+    if (!confirm("¿Eliminar a " + member.name + " del sorteo?")) return;
+    action(event.submitter,async () => {
+      await rpc("remove_manual_member",{p_event:eventId,p_member:member.id});
+      if (manualEvent !== eventId || current !== eventId) return;
+      resetManualForm();
+      await Promise.all([loadEvent(),loadMine()]);
+      addMemberButton.focus();
+      feedback("Participante eliminado.","success");
+    });
   });
   manualForm.addEventListener("submit",event => {
     event.preventDefault();
