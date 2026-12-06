@@ -626,6 +626,8 @@ try {
     el("gift-status").textContent = until(event.gift,event.today);
     el("event-historical").hidden = !statuses.historical;
     el("delete-draw").hidden = !event.owner || statuses.historical;
+    el("draw-actions").hidden = !(event.can_draw || event.can_redraw || !el("delete-draw").hidden);
+    if (el("delete-draw").hidden) resetDeleteDraw();
     const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
@@ -801,18 +803,35 @@ try {
     renderManualMembers(null);
     calendarMonth = null;
     eventRequest++;
-    el("delete-draw").open = false;
-    el("delete-draw-form").reset();
+    resetDeleteDraw();
     el("participants").hidden = true;
     el("join").reset();
     feedback("");
     showDrawView();
   }
 
+  function resetDeleteDraw() {
+    el("delete-draw-form").reset();
+    el("delete-draw-form").hidden = true;
+    el("delete-draw").setAttribute("aria-expanded","false");
+  }
+
+  el("delete-draw").addEventListener("click",() => {
+    if (!shown?.owner || isHistoricalNotice(shown)) return;
+    resetRedraw();
+    el("delete-draw-form").hidden = false;
+    el("delete-draw").setAttribute("aria-expanded","true");
+    el("delete-draw-confirm").focus();
+  });
+  el("cancel-delete-draw").addEventListener("click",() => {
+    resetDeleteDraw();
+    el("delete-draw").focus();
+  });
   el("delete-draw-form").addEventListener("submit",event => {
     event.preventDefault();
     const id = current;
     const confirmation = el("delete-draw-confirm").value;
+    if (!id || !shown?.owner || isHistoricalNotice(shown) || confirmation !== "ELIMINAR") return;
     action(event.submitter,async () => {
       await rpc("delete_event",{p_event:id,p_confirmation:confirmation});
       if (current === id) dismissEvent();
@@ -1129,6 +1148,7 @@ try {
 
   el("redraw").addEventListener("click",() => {
     if (!shown?.can_redraw) return;
+    resetDeleteDraw();
     el("redraw-form").hidden = false;
     el("redraw").setAttribute("aria-expanded","true");
     el("redraw-confirm").focus();
@@ -1381,8 +1401,7 @@ try {
       draftPeople.length = 0;
       draftEditor.reset();
       draftEditor.render(draftPeople);
-      el("delete-draw").open = false;
-      el("delete-draw-form").reset();
+      resetDeleteDraw();
       el("join").reset();
       shown = null;
       renderManualMembers(null);
