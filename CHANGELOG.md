@@ -1,0 +1,65 @@
+# Historial de cambios
+
+## 1.18.3
+
+- Agrega un instalador SQL transaccional, documenta la configuración completa de un fork y mueve el historial a este archivo.
+
+## 1.18.2
+
+- El registro y las funciones de administración admiten el dominio de cada instalación.
+
+## 1.18.1
+
+- La sincronización del administrador global durante la publicación pasa a ser opcional.
+
+## 1.18.0
+
+- Cada instalación puede configurar su administrador global mediante un correo de autenticación verificado.
+
+## Actualización 1.6.10
+
+Aplicar `supabase/unificar-edicion-sorteos.sql` después de `supabase/ajustar-cupo-vigente.sql`. El día de cierre ya cuenta como cerrado; cambiar el cierre de un sorteo realizado exige confirmar la anulación. GitHub Pages no aplica SQL automáticamente.
+
+## Actualización 1.8.3
+
+Aplicá `supabase/correos-unicos.sql` después de instalar la columna `amigo_profiles.contact_email`. Luego desplegá `supabase/functions/registrar-usuario` con la configuración de JWT existente y publicá el frontend. Las cuentas anteriores sin correo deberán ingresarlo al guardar el perfil. El correo de contacto y los correos de acceso de Google quedan reservados para una sola cuenta.
+
+## Actualización 1.9.0
+
+Aplicá `supabase/panel-administracion.sql` después de `supabase/mejoras-administracion.sql`, `supabase/correos-unicos.sql` y `supabase/correos-unicos-alta-diferida.sql`, antes de publicar el frontend. La migración conserva los pedidos y copia la última respuesta disponible de cada pedido al historial de conversación.
+
+## Actualización 1.10.0
+
+Aplicá `supabase/participantes-manuales.sql` después de `supabase/avatares-participantes.sql` y `supabase/administracion.sql`, antes de publicar el frontend. Las altas manuales respetan el cupo y solo se pueden editar antes del cierre. El correo debe corresponder al acceso verificado para que la persona pueda ver su resultado.
+
+## Actualización 1.11.0
+
+Aplicá `supabase/modalidad-inscripcion.sql` después de `supabase/participantes-manuales.sql` y `supabase/sorteos-paginados.sql`. Los sorteos previos conservan la inscripción por código o enlace. Los sorteos nuevos usan carga manual salvo que se marque la casilla.
+
+## Actualización 1.12.0
+
+Aplicá `supabase/gestion-sorteos.sql` después de `supabase/modalidad-inscripcion.sql`. La creación guarda el sorteo y sus participantes juntos. Quien organiza y Administración pueden eliminar sorteos vigentes con confirmación; los históricos quedan protegidos.
+
+### Actualización 1.12.5
+
+Aplicá `supabase/avatares-gestion-participantes.sql` y después `supabase/usuario-participantes.sql`. Los formularios muestran Usuario y admiten un nombre de una sola palabra.
+
+### Actualización 1.13.0
+
+Aplicá `supabase/sorteo-aleatorio-y-repeticion.sql` después de `supabase/usuario-participantes.sql` y `supabase/modalidad-inscripcion.sql`. Al actualizar la versión, reemplazá la lista de notas en `index.html` por las novedades de esa versión.
+
+### Actualización 1.14.0
+
+Aplicá `supabase/aviso-correo-sorteo.sql` después de `supabase/sorteo-aleatorio-y-repeticion.sql`. El aviso abre un borrador en el cliente de correo del organizador.
+
+### Actualización 1.15.0
+
+Aplicá `supabase/fechas-avisos-sorteo.sql` después de `supabase/aviso-correo-sorteo.sql`. La base marca las repeticiones desde esta versión y bloquea el aviso por correo para sorteos históricos.
+
+### Actualización 1.15.1
+
+Aplicá `supabase/acciones-aviso-sorteo.sql` después de `supabase/fechas-avisos-sorteo.sql`.
+
+### Actualización 1.17.0
+
+GitHub Pages genera `version.json` a partir de la versión visible y de `#current-release`. Al publicar, actualizá ambos valores y reemplazá las notas por las de la versión nueva. La app consulta ese archivo al abrirse o volver al primer plano.

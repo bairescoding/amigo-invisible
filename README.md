@@ -1,104 +1,83 @@
 # Amigo invisible
 
-Aplicación en español para organizar intercambios de regalos. El sitio se publica en GitHub Pages y usa Supabase para las cuentas, los sorteos, las asignaciones y los pedidos de soporte.
+Aplicación web para organizar intercambios de regalos. GitHub Pages aloja el sitio y Supabase gestiona el acceso, los sorteos, los perfiles y el soporte.
 
-## Publicación y versión
+## Configurar una copia desde un fork
 
-GitHub Pages publica desde `main` mediante GitHub Actions. Antes de integrar un cambio, actualizá la versión semántica del pie de `index.html` y usá ese mismo valor en el parámetro de versión de los recursos modificados. Subí el parche para correcciones, la versión menor para funciones compatibles y la mayor para cambios incompatibles.
+### 1. Crear el fork y su proyecto Supabase
 
-## Soporte y administración
+Creá un fork, clonalo y trabajá desde su rama `main`. Creá un proyecto Supabase independiente con **Data API** habilitada. Usá las credenciales de ese proyecto en todos los pasos.
 
-Desde **Soporte**, las personas con sesión pueden enviar una consulta general o asociarla con un sorteo vigente propio. Desde **Administración**, una cuenta habilitada puede revisar pedidos, responder, consultar usuarios, sorteos y actividad, y editar los datos permitidos de un sorteo vigente.
+La URL de Pages para un fork típico es `https://TU-CUENTA.github.io/amigo-invisible/`. Si cambiaste el nombre del repositorio o usás un dominio propio, adaptá la URL y el origen HTTPS de los ejemplos.
 
-El rol de administración se asigna desde Supabase al identificador de la cuenta. El panel muestra actividad de autenticación disponible y cambios de datos auditados desde la instalación del esquema. Nunca muestra las asignaciones individuales ni datos de acceso.
+### 2. Instalar el esquema
 
-## Pruebas de regresión
+Desde la raíz del fork, con Node.js instalado, ejecutá:
 
-Ejecutá `node --test tests/*.test.cjs` desde la raíz. Las pruebas usan respuestas ficticias para verificar la navegación por hash, la actualización de sorteos y el aislamiento entre sesiones.
+```sh
+node supabase/instalar.cjs > esquema-amigo.sql
+```
 
-Para habilitar el calendario del sorteo y su lista de participantes, aplicar `supabase/detalle-sorteo.sql` después de instalar `supabase/sorteos.sql` y antes de desplegar el frontend. La lista devuelve únicamente nombres y solo a la persona organizadora o a quienes ya están inscriptos.
+Abrí **SQL Editor → New query** en el proyecto Supabase nuevo, pegá el contenido completo de `esquema-amigo.sql` y ejecutalo. El instalador toma los scripts versionados de `supabase/`, los ordena por dependencia e instala el esquema en una sola transacción. Si la consulta falla antes del commit, la instalación se revierte. El instalador es para proyectos nuevos. Para actualizar una instalación existente, aplicá las migraciones pendientes según el [historial de cambios](CHANGELOG.md).
 
-Para mostrar avatares de perfil a las mismas personas autorizadas, aplicar después `supabase/avatares-participantes.sql` con `supabase/perfil.sql` ya instalado.
+### 3. Configurar Auth y el administrador global
 
-Antes de publicar el cliente con listados paginados, aplicá `supabase/sorteos-paginados.sql` después de `supabase/codigos-de-sorteo.sql`. La RPC anterior sigue disponible para clientes previos.
+En **Supabase → Authentication → URL Configuration**, cargá la URL completa de Pages como **Site URL** y en **Redirect URLs**, incluida la barra final.
 
-## Conexión de una copia propia
+Si vas a habilitar Google, configurá un cliente OAuth de tipo **Aplicación web** en Google Auth Platform:
 
-Para ejecutar una copia local, creá `config.js` a partir de `config.example.js` y cargá la URL y la clave publicable de tu proyecto Supabase. Serví el sitio por HTTP. Instalá los scripts SQL del proyecto según las instrucciones anteriores y configurá las URL de retorno de Auth si usás Google.
+| Campo en Google | Valor de ejemplo |
+| --- | --- |
+| Orígenes autorizados de JavaScript | `https://TU-CUENTA.github.io` |
+| URI de redireccionamiento autorizado | `https://TU-PROYECTO.supabase.co/auth/v1/callback` |
 
-Para publicar un fork, seleccioná **GitHub Actions** como origen de Pages y creá las variables de repositorio `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en **Settings → Secrets and variables → Actions → Variables**. Ejecutá **Publicar en GitHub Pages**. El workflow genera la configuración con los valores de ese repositorio. Usá exclusivamente una clave publicable.
+En **Supabase → Authentication → Sign In / Providers → Google**, activá el proveedor, cargá el **Client ID** y el **Client Secret** de ese cliente y guardá. Si el cliente está en modo de prueba, agregá las cuentas de prueba que correspondan en **Público** de Google Auth Platform. [Guía de Supabase para Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 
-## Actualización 1.6.10
+En **SQL Editor**, registrá el correo real del administrador. El usuario debe iniciar sesión con una identidad cuyo correo de autenticación esté verificado.
 
-Aplicar `supabase/unificar-edicion-sorteos.sql` después de `supabase/ajustar-cupo-vigente.sql`. El día de cierre ya cuenta como cerrado; cambiar el cierre de un sorteo realizado exige confirmar la anulación. GitHub Pages no aplica SQL automáticamente.
+```sql
+insert into amigo.global_admin_config (singleton, email)
+values (true, lower('admin@example.com'))
+on conflict (singleton) do update set email = excluded.email;
+```
 
-## Actualización 1.8.3
+### 4. Desplegar las Edge Functions
 
-Aplicá `supabase/correos-unicos.sql` después de instalar la columna `amigo_profiles.contact_email`. Luego desplegá `supabase/functions/registrar-usuario` con la configuración de JWT existente y publicá el frontend. Las cuentas anteriores sin correo deberán ingresarlo al guardar el perfil. El correo de contacto y los correos de acceso de Google quedan reservados para una sola cuenta.
+Desde el clon del fork, con la [CLI de Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started) autenticada, reemplazá `TU-PROYECTO` por la referencia del proyecto y usá el origen HTTPS de Pages sin la ruta del repositorio.
 
-## Actualización 1.9.0
+```sh
+supabase secrets set AMIGO_SITE_ORIGIN=https://TU-CUENTA.github.io --project-ref TU-PROYECTO
+supabase functions deploy registrar-usuario --project-ref TU-PROYECTO --no-verify-jwt
+supabase functions deploy restablecer-contrasena --project-ref TU-PROYECTO
+supabase functions deploy compactar-base --project-ref TU-PROYECTO
+```
 
-Aplicá `supabase/panel-administracion.sql` después de `supabase/mejoras-administracion.sql`, `supabase/correos-unicos.sql` y `supabase/correos-unicos-alta-diferida.sql`, antes de publicar el frontend. La migración conserva los pedidos y copia la última respuesta disponible de cada pedido al historial de conversación.
+El registro debe estar disponible antes del inicio de sesión. Las otras dos funciones comprueban la sesión y el rol de administrador. Si usás la función de compactación, configurá `AMIGO_DB_URL` como secreto de Edge Functions con la URI PostgreSQL del mismo proyecto. El código de las funciones y sus dependencias compartidas está en `supabase/functions/`.
 
-## Actualización 1.10.0
+### 5. Configurar GitHub Actions y publicar
 
-Aplicá `supabase/participantes-manuales.sql` después de `supabase/avatares-participantes.sql` y `supabase/administracion.sql`, antes de publicar el frontend. Las altas manuales respetan el cupo y solo se pueden editar antes del cierre. El correo debe corresponder al acceso verificado para que la persona pueda ver su resultado.
+En el fork, habilitá **Actions**. En **Settings → Secrets and variables → Actions** cargá los valores del proyecto nuevo.
 
-## Actualización 1.11.0
+| Tipo | Nombre | Valor |
+| --- | --- | --- |
+| Variable | `SUPABASE_URL` | URL del proyecto, por ejemplo `https://TU-PROYECTO.supabase.co` |
+| Variable | `SUPABASE_PUBLISHABLE_KEY` | Clave publicable del mismo proyecto, con prefijo `sb_publishable_` |
+| Secreto | `GLOBAL_ADMIN_EMAIL` | El mismo correo verificado que configuraste en SQL |
+| Secreto opcional | `SUPABASE_DB_URL` | URI del Session pooler con contraseña y `sslmode=require`, solo si querés sincronizar el administrador al publicar |
 
-Aplicá `supabase/modalidad-inscripcion.sql` después de `supabase/participantes-manuales.sql` y `supabase/sorteos-paginados.sql`. Los sorteos previos conservan la inscripción por código o enlace. Los sorteos nuevos usan carga manual salvo que se marque la casilla.
+Cargá los secretos en sus paneles de configuración. El workflow genera `config.js` para el sitio con la URL de Supabase y la clave publicable.
 
-## Actualización 1.12.0
+En **Settings → Pages → Build and deployment**, elegí **GitHub Actions**. En **Actions → Publicar en GitHub Pages**, ejecutá el workflow desde `main` y abrí el enlace publicado.
 
-Aplicá `supabase/gestion-sorteos.sql` después de `supabase/modalidad-inscripcion.sql`. La creación guarda el sorteo y sus participantes juntos. Quien organiza y Administración pueden eliminar sorteos vigentes con confirmación; los históricos quedan protegidos.
+### 6. Verificar la instalación
 
-### Actualización 1.12.5
+- Iniciá sesión con Google y confirmá que volvés a la URL del fork.
+- Abrí **Mis sorteos**. Una base nueva muestra un listado vacío.
+- Ingresá con el correo del administrador y comprobá que aparece **Administración**. Con una cuenta común, comprobá que el menú no ofrece esa opción.
+- Probá crear un sorteo. Si habilitaste el registro local, verificá también el alta y el acceso con una cuenta de prueba.
 
-Aplicá `supabase/avatares-gestion-participantes.sql` y después `supabase/usuario-participantes.sql`. Los formularios muestran Usuario y admiten un nombre de una sola palabra.
+## Desarrollo y publicación
 
-### Actualización 1.13.0
+Para una copia local, creá `config.js` a partir de `config.example.js` con los valores públicos del Supabase de desarrollo y serví el sitio por HTTP. Si usás Google en local, configurá también el origen local y su URL de retorno.
 
-Aplicá `supabase/sorteo-aleatorio-y-repeticion.sql` después de `supabase/usuario-participantes.sql` y `supabase/modalidad-inscripcion.sql`. Al actualizar la versión, reemplazá la lista de notas en `index.html` por las novedades de esa versión.
-
-### Actualización 1.14.0
-
-Aplicá `supabase/aviso-correo-sorteo.sql` después de `supabase/sorteo-aleatorio-y-repeticion.sql`. El aviso abre un borrador en el cliente de correo del organizador.
-
-### Actualización 1.15.0
-
-Aplicá `supabase/fechas-avisos-sorteo.sql` después de `supabase/aviso-correo-sorteo.sql`. La base marca las repeticiones desde esta versión y bloquea el aviso por correo para sorteos históricos.
-
-### Actualización 1.15.1
-
-Aplicá `supabase/acciones-aviso-sorteo.sql` después de `supabase/fechas-avisos-sorteo.sql`.
-
-### Actualización 1.17.0
-
-GitHub Pages genera `version.json` a partir de la versión visible y de `#current-release`. Al publicar, actualizá ambos valores y reemplazá las notas por las de la versión nueva. La app consulta ese archivo al abrirse o volver al primer plano.
-
-## Administrador global (1.18.0)
-
-1. Creá un fork y un proyecto Supabase independiente. No reutilices la base de la instalación original.
-2. Instalá los scripts SQL de la aplicación según sus dependencias y finalmente `supabase/administrador-global.sql`.
-3. En SQL Editor, configurá el correo real del administrador (reemplazá el ejemplo):
-
-   ```sql
-   insert into amigo.global_admin_config(singleton,email) values(true,lower('admin@example.com'))
-   on conflict(singleton) do update set email=excluded.email;
-   ```
-
-4. En GitHub Settings → Secrets and variables → Actions, creá el secreto `GLOBAL_ADMIN_EMAIL` con el mismo correo y las variables `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` de tu proyecto. El secreto es obligatorio para publicar. Para sincronizarlo automáticamente, agregá SUPABASE_DB_URL como secreto de Actions (Supabase Connect → Session pooler → URI con contraseña y sslmode=require). Si falta, mantené el correo manualmente en SQL Editor. Nunca guardes esa URI en el código.
-5. En Supabase Auth configurá Site URL y Redirect URLs con la URL de Pages de tu copia. Configurá Google si lo vas a usar. El administrador debe ingresar con una identidad cuyo correo de autenticación esté verificado (no basta el correo de contacto de una cuenta local).
-6. Configurá y desplegá las Edge Functions según la sección siguiente.
-7. En GitHub Settings → Pages elegí GitHub Actions. Habilitá Actions en el fork y ejecutá Publicar en GitHub Pages.
-
-Nunca publiques credenciales administrativas ni el correo del administrador en config.js. La autorización se comprueba en Supabase. La instalación limpia completa aún requiere validación.
-
-
-## Edge Functions en una copia propia
-
-En **Supabase → Edge Functions → Secrets**, configurá `AMIGO_SITE_ORIGIN` con el origen HTTPS del sitio. Para `https://mi-cuenta.github.io/amigo-invisible/`, usá `https://mi-cuenta.github.io`. Si usás un dominio propio, ingresá su origen. Las tres funciones rechazan las solicitudes si falta este valor, es inválido o el origen de la solicitud es distinto.
-
-Desplegá `registrar-usuario`, `restablecer-contrasena` y `compactar-base` desde el repositorio, incluyendo su importación compartida en `supabase/functions/_shared/`. Conservá la configuración de verificación JWT de cada función al actualizar una instalación existente. La función de registro se usa antes de iniciar sesión y las otras dos verifican la sesión y el rol de administrador en Supabase.
-
-Si habilitás la compactación, configurá también `AMIGO_DB_URL` como secreto de Edge Functions, con la URI de conexión de ese proyecto. La función admite la variable anterior `SUPABASE_DB_URL` como alternativa para instalaciones existentes. El secreto de GitHub Actions se configura por separado si querés sincronizar al administrador durante la publicación.
+Ejecutá las pruebas con `node --test tests/*.test.cjs`. Al preparar una versión, actualizá el número visible del pie de `index.html`, sus notas en `#current-release` y los parámetros de versión de los recursos modificados. GitHub Pages genera `version.json` con la versión y las notas actuales. El histórico vive en [CHANGELOG.md](CHANGELOG.md).
