@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 1.18.4
+
+- Respeta el área segura del iPhone para el encabezado, el contenido, la navegación y el pie de la app instalada.
+
 ## 1.18.3
 
 - Agrega un instalador SQL transaccional, documenta la configuración completa de un fork y mueve el historial a este archivo.
