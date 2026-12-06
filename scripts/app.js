@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.12.0";
+import { setupSupport } from "./support.js?v=1.12.5";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -433,6 +433,13 @@ try {
         name.textContent = person.name;
         card.setAttribute("aria-label","Editar a " + person.name);
         card.setAttribute("aria-controls",editor.id);
+        if (person.editable === false) {
+          const identity = document.createElement("span");
+          identity.className = "participant-editor-card";
+          identity.append(participantAvatar(person.name,person.avatar),name);
+          item.append(identity);
+          return item;
+        }
         card.append(participantAvatar(person.name,person.avatar),name);
         card.addEventListener("click",() => open(person));
         item.append(card);
@@ -549,7 +556,7 @@ try {
     const participants = event.participant_profiles ?? event.participants?.map(name => ({name}));
     const list = el("participants");
     if (list.hidden && Array.isArray(participants)) list.open = participants.length <= 10;
-    list.hidden = !Array.isArray(participants);
+    list.hidden = !Array.isArray(participants) || Boolean(event.owner && event.can_add);
     el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
     el("participants-empty").hidden = participants?.length !== 0;
     el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar}) => {
@@ -913,13 +920,13 @@ try {
     }
   }
   const enrollmentMessages = {
-    "full-name":"Ingresá tu nombre y apellido, separados por un espacio.",
+    "full-name":"Ingresá un usuario de hasta 120 caracteres.",
     phone:"Ingresá un celular con 6 a 20 dígitos. Podés usar +, espacios, paréntesis, puntos o guiones.",
     email:"Ingresá un correo válido, por ejemplo nombre@dominio.com."
   };
   function enrollmentErrors(name,phone,email) {
     const fields = [];
-    if (!/\S+\s+\S/.test(name) || name.length > 120) fields.push("full-name");
+    if (!/\S/.test(name) || name.length > 120) fields.push("full-name");
     const digits = phone.replace(/[^0-9]/g,"").length;
     if (!/^[+0-9 ().-]{6,35}$/.test(phone) || digits < 6 || digits > 20) fields.push("phone");
     if (!/^[^\s@]+@[^\s@]+[.][^\s@]+$/.test(email) || email.length > 254) fields.push("email");

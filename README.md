@@ -51,3 +51,7 @@ Aplicá `supabase/modalidad-inscripcion.sql` después de `supabase/participantes
 ## Actualización 1.12.0
 
 Aplicá `supabase/gestion-sorteos.sql` después de `supabase/modalidad-inscripcion.sql`. La creación guarda el sorteo y sus participantes juntos. Quien organiza y Administración pueden eliminar sorteos vigentes con confirmación; los históricos quedan protegidos.
+
+### Actualización 1.12.5
+
+Aplicá `supabase/avatares-gestion-participantes.sql` y después `supabase/usuario-participantes.sql`. Los formularios muestran Usuario y admiten un nombre de una sola palabra.

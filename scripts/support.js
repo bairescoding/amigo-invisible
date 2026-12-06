@@ -297,7 +297,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       const cells = [build("code",row.id),actorBadge(nameLabel,row.avatar),
         row.contact_email || "Sin correo",row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
       const edit = build("details");
-      edit.append(build("summary","Editar nombre y correo"));
+      edit.append(build("summary","Editar usuario y correo"));
       const profileForm = build("form");
       profileForm.className = "nested";
       const name = input("text",row.name || row.username);
@@ -305,10 +305,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       name.required = email.required = true;
       name.maxLength = 100;
       email.maxLength = 254;
-      labeled(profileForm,"Nombre para mostrar",name);
+      labeled(profileForm,"Usuario",name);
       labeled(profileForm,"Correo de contacto",email);
       submit(profileForm,"Guardar perfil",action,async () => {
-        if (!name.value.trim()) throw new Error("Ingresá un nombre.");
+        if (!name.value.trim()) throw new Error("Ingresá un usuario.");
         try {
           await rpc("admin_profile",{p_id:row.id,p_name:name.value,p_email:email.value});
         } catch (error) {

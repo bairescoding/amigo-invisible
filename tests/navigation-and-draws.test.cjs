@@ -328,7 +328,8 @@ test("la inscripción informa por separado los errores de nombre y celular", () 
   const ctx = {};
   runInNewContext(between('  function enrollmentErrors','  function showEnrollmentField') +
     "\nthis.validate = enrollmentErrors; this.field = enrollmentField;",ctx);
-  assert.equal(ctx.validate("Pepa","123","bad").join(","),"full-name,phone,email");
+  assert.equal(ctx.validate("Pepa","123","bad").join(","),"phone,email");
+  assert.equal(ctx.validate(" ","123456","test@example.org").join(","),"full-name");
   assert.equal(ctx.validate("Juana Pérez","+54 9 11 1234 5678","pepa@amigo-invisible.invalid").length,0);
   assert.equal(ctx.field({code:"23514",message:"members_phone_check"}),"phone");
   assert.equal(ctx.field({code:"P0001",message:"El cupo ya se completó."}),null);
