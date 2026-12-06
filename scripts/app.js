@@ -3,10 +3,10 @@ import { setupSupport } from "./support.js?v=1.12.5";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
-  ["¿Y si jugamos al amigo invisible?","En el chat alguien tira la idea. Esta vez, vos ponés la fecha.","gifts"],
-  ["La invitación va al grupo","Compartís el código en el chat. Uno a uno, tus amigos se suman al sorteo.","draw"],
-  ["Te tocó alguien que conocés","Ves su nombre en secreto y sonreís. Ya sabés qué elegir: ese regalo que siempre quisiste hacerle.","secret"],
-  ["«¡Sabía que eras vos!»","Entre risas y papel de regalo, por fin podés contar por qué lo elegiste.","party"]
+  ["¿Y si jugamos al amigo invisible?","Armá un sorteo de regalos en familia o con amigos. Elegí la fecha y sumá al grupo.","gifts"],
+  ["La invitación va al grupo","Compartí el código en el chat familiar o en el grupo de amigos para que todos se sumen.","draw"],
+  ["Te tocó alguien que conocés","Descubrí en secreto a quién te tocó y elegí un regalo para sorprender a esa persona.","secret"],
+  ["«¡Sabía que eras vos!»","Júntense a intercambiar los regalos y descubran quién fue el amigo invisible de cada uno.","party"]
 ];
 let slideIndex = 0;
 const slideButtons = [...document.querySelectorAll("[data-slide]")];
