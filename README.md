@@ -75,3 +75,21 @@ Aplicá `supabase/acciones-aviso-sorteo.sql` después de `supabase/fechas-avisos
 ### Actualización 1.17.0
 
 GitHub Pages genera `version.json` a partir de la versión visible y de `#current-release`. Al publicar, actualizá ambos valores y reemplazá las notas por las de la versión nueva. La app consulta ese archivo al abrirse o volver al primer plano.
+
+## Administrador global (1.18.0)
+
+1. Creá un fork y un proyecto Supabase independiente. No reutilices la base de la instalación original.
+2. Instalá los scripts SQL de la aplicación según sus dependencias y finalmente `supabase/administrador-global.sql`.
+3. En SQL Editor, configurá el correo real del administrador (reemplazá el ejemplo):
+
+   ```sql
+   insert into amigo.global_admin_config(singleton,email) values(true,lower('admin@example.com'))
+   on conflict(singleton) do update set email=excluded.email;
+   ```
+
+4. En GitHub Settings → Secrets and variables → Actions, creá el secreto `GLOBAL_ADMIN_EMAIL` con el mismo correo y las variables `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` de tu proyecto. El secreto es obligatorio para publicar, pero por ahora la sincronización con SQL Editor es manual; al cambiarlo actualizá ambos lugares.
+5. En Supabase Auth configurá Site URL y Redirect URLs con la URL de Pages de tu copia. Configurá Google si lo vas a usar. El administrador debe ingresar con una identidad cuyo correo de autenticación esté verificado (no basta el correo de contacto de una cuenta local).
+6. Las Edge Functions requieren adaptar el origen permitido a tu dominio y desplegarlas en tu proyecto; esta dependencia aún no está automatizada.
+7. En GitHub Settings → Pages elegí GitHub Actions. Habilitá Actions en el fork y ejecutá Publicar en GitHub Pages.
+
+Nunca publiques credenciales administrativas ni el correo del administrador en config.js. La autorización se comprueba en Supabase. La instalación limpia completa aún requiere validación.

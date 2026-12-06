@@ -20,6 +20,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Preparar sitio
         env:
+          GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
@@ -30,6 +31,9 @@ jobs:
           import json, os, re
           from html import unescape
           from pathlib import Path
+          admin = os.environ["GLOBAL_ADMIN_EMAIL"].strip()
+          if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", admin) or admin.lower().endswith(".invalid"):
+              raise SystemExit("Configurá GLOBAL_ADMIN_EMAIL en los secretos del repositorio.")
           url = os.environ["SUPABASE_URL"]
           key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
           if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", url):
