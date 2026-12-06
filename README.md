@@ -47,3 +47,7 @@ Aplicá `supabase/participantes-manuales.sql` después de `supabase/avatares-par
 ## Actualización 1.11.0
 
 Aplicá `supabase/modalidad-inscripcion.sql` después de `supabase/participantes-manuales.sql` y `supabase/sorteos-paginados.sql`. Los sorteos previos conservan la inscripción por código o enlace. Los sorteos nuevos usan carga manual salvo que se marque la casilla.
+
+## Actualización 1.12.0
+
+Aplicá `supabase/gestion-sorteos.sql` después de `supabase/modalidad-inscripcion.sql`. La creación guarda el sorteo y sus participantes juntos. Quien organiza y Administración pueden eliminar sorteos vigentes con confirmación; los históricos quedan protegidos.

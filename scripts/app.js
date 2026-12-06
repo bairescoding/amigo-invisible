@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.10.0";
+import { setupSupport } from "./support.js?v=1.12.0";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -179,9 +179,16 @@ const shiftDate = (date,days) => new Date(dateTime(date) + days * ms).toISOStrin
 function validCreateDates(close,gift,today) {
   return Boolean(close && gift && close > today && close < gift);
 }
-el("mode").addEventListener("change",() => {
-  el("cap-field").hidden = el("mode").value !== "fixed";
-});
+function syncCapacity() {
+  const linked = el("link-enrollment").checked;
+  const fixed = !linked && el("mode").value === "fixed";
+  el("manual-capacity").hidden = linked;
+  el("cap-field").hidden = !fixed;
+  el("cap").disabled = !fixed;
+}
+el("mode").addEventListener("change",syncCapacity);
+el("link-enrollment").addEventListener("change",syncCapacity);
+syncCapacity();
 
 let current = invitation;
 let signedIn = false;
@@ -389,6 +396,72 @@ try {
   el("date-picker-cancel").addEventListener("click",() => datePicker.close());
   el("date-picker-clear").addEventListener("click",() => saveCreateDate(""));
 
+  const draftPeople = [];
+  let draftIndex = null;
+  const draftField = name => el("draft-" + name);
+
+  function personButton(label,name,handler) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.textContent = label;
+    button.setAttribute("aria-label",label + " a " + name);
+    button.addEventListener("click",() => handler(button));
+    return button;
+  }
+
+  function personRow(person,edit,remove) {
+    const item = document.createElement("li");
+    const identity = document.createElement("span");
+    identity.textContent = person.name + " · " + person.email;
+    const controls = document.createElement("div");
+    controls.className = "profile-actions";
+    controls.append(personButton("Modificar",person.name,edit),personButton("Quitar",person.name,remove));
+    item.append(identity,controls);
+    return item;
+  }
+
+  function resetDraftEditor() {
+    draftIndex = null;
+    for (const field of ["email","name","phone"]) draftField(field).value = "";
+    draftField("save").textContent = "Agregar persona";
+    draftField("cancel").hidden = true;
+  }
+
+  function renderDraftPeople() {
+    el("draft-people").replaceChildren(...draftPeople.map((person,index) => personRow(person,() => {
+      draftIndex = index;
+      for (const field of ["email","name","phone"]) draftField(field).value = person[field];
+      draftField("save").textContent = "Guardar cambios";
+      draftField("cancel").hidden = false;
+      draftField("email").focus();
+    },() => {
+      draftPeople.splice(index,1);
+      resetDraftEditor();
+      renderDraftPeople();
+    })));
+  }
+
+  draftField("cancel").addEventListener("click",resetDraftEditor);
+  draftField("save").addEventListener("click",() => {
+    const name = draftField("name").value.trim().replace(/\s+/g," ");
+    const email = draftField("email").value.trim().toLowerCase();
+    const phone = draftField("phone").value.trim();
+    const errors = enrollmentErrors(name,phone,email).filter(field => field !== "phone" || phone);
+    if (errors.length || email.endsWith(".invalid")) {
+      feedback(errors.length ? enrollmentMessages[errors[0]] : enrollmentMessages.email,"error");
+      return;
+    }
+    if (draftPeople.some((person,index) => index !== draftIndex && person.email === email)) {
+      feedback("Ese correo ya está en la lista.","error");
+      return;
+    }
+    draftPeople[draftIndex ?? draftPeople.length] = {name,email,phone};
+    resetDraftEditor();
+    renderDraftPeople();
+    feedback("");
+  });
+
   const manualPanel = el("manual-members");
   const manualForm = el("manual-member-form");
   let manualEvent = null;
@@ -411,27 +484,25 @@ try {
     }
     manualPanel.hidden = !canManage;
     const members = canManage ? event.manual_members ?? [] : [];
-    el("manual-member-list").replaceChildren(...members.map(member => {
-      const item = document.createElement("li");
-      const identity = document.createElement("span");
-      identity.textContent = member.name + " · " + member.email;
-      const edit = document.createElement("button");
-      edit.type = "button";
-      edit.className = "secondary";
-      edit.textContent = "Editar";
-      edit.setAttribute("aria-label","Editar a " + member.name);
-      edit.addEventListener("click",() => {
-        editedMember = member.id;
-        el("manual-member-name").value = member.name;
-        el("manual-member-email").value = member.email;
-        el("manual-member-phone").value = member.phone ?? "";
-        el("manual-member-submit").textContent = "Guardar cambios";
-        el("manual-member-cancel").hidden = false;
-        el("manual-member-email").focus();
+    el("manual-member-list").replaceChildren(...members.map(member => personRow(member,() => {
+      editedMember = member.id;
+      el("manual-member-name").value = member.name;
+      el("manual-member-email").value = member.email;
+      el("manual-member-phone").value = member.phone ?? "";
+      el("manual-member-submit").textContent = "Guardar cambios";
+      el("manual-member-cancel").hidden = false;
+      el("manual-member-email").focus();
+    },button => {
+      if (!confirm("¿Quitar a " + member.name + " del sorteo?")) return;
+      const eventId = manualEvent;
+      action(button,async () => {
+        await rpc("remove_manual_member",{p_event:eventId,p_member:member.id});
+        if (current !== eventId) return;
+        if (editedMember === member.id) resetManualForm();
+        await Promise.all([loadEvent(),loadMine()]);
+        feedback("Persona quitada.","success");
       });
-      item.append(identity,edit);
-      return item;
-    }));
+    })));
   }
 
   el("manual-member-cancel").addEventListener("click",() => {
@@ -510,6 +581,7 @@ try {
     el("draw-status").textContent = statuses.draw;
     el("gift-status").textContent = until(event.gift,event.today);
     el("event-historical").hidden = !statuses.historical;
+    el("delete-draw").hidden = !event.owner || statuses.historical;
     const count = event.capacity ? event.total + " de " + event.capacity : String(event.total);
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
@@ -681,12 +753,25 @@ try {
     renderManualMembers(null);
     calendarMonth = null;
     eventRequest++;
+    el("delete-draw").open = false;
+    el("delete-draw-form").reset();
     el("participants").hidden = true;
     el("join").reset();
     feedback("");
     showDrawView();
   }
 
+  el("delete-draw-form").addEventListener("submit",event => {
+    event.preventDefault();
+    const id = current;
+    const confirmation = el("delete-draw-confirm").value;
+    action(event.submitter,async () => {
+      await rpc("delete_event",{p_event:id,p_confirmation:confirmation});
+      if (current === id) dismissEvent();
+      await loadMine();
+      feedback("Sorteo eliminado.","success");
+    });
+  });
   el("close-event").addEventListener("click",dismissEvent);
   eventDialog.addEventListener("cancel",event => {
     event.preventDefault();
@@ -917,7 +1002,10 @@ try {
     el("close-date").value = "";
     el("gift-value").textContent = "Elegir fecha";
     el("close-value").textContent = "Elegir fecha";
-    el("cap-field").hidden = true;
+    draftPeople.length = 0;
+    resetDraftEditor();
+    renderDraftPeople();
+    syncCapacity();
     feedback("");
     focusOnHash = "#workspace";
     location.hash = "#workspace";
@@ -928,16 +1016,20 @@ try {
     await action(el("create-submit"),async () => {
       const close = el("close-date").value;
       const gift = el("gift").value;
-      const fixed = el("mode").value === "fixed";
+      const linked = el("link-enrollment").checked;
+      const fixed = !linked && el("mode").value === "fixed";
+      if (["name","email","phone"].some(field => draftField(field).value.trim())) {
+        throw new Error("Guardá o cancelá la persona que estás cargando antes de crear el sorteo.");
+      }
       const capacity = Number(el("cap").value);
       if (!validCreateDates(close,gift,localDate())) throw new Error("Elegí un cierre posterior a hoy y anterior a la entrega.");
       if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
         throw new Error("Ingresá un cupo de 2 a 50 personas.");
       }
-      const id = await rpc("create_with_enrollment",{
+      const id = await rpc("create_with_people",{
         p_title:el("title").value, p_gift:gift, p_close:close,
         p_capacity:fixed ? capacity : null,
-        p_link_enrollment:el("link-enrollment").checked
+        p_link_enrollment:linked,p_people:draftPeople
       });
       location.assign(eventLink(id));
     });
@@ -1183,6 +1275,11 @@ try {
       el("admin-link").hidden = true;
       supportUI.reset();
       accountMenu.open = false;
+      draftPeople.length = 0;
+      resetDraftEditor();
+      renderDraftPeople();
+      el("delete-draw").open = false;
+      el("delete-draw-form").reset();
       el("join").reset();
       shown = null;
       renderManualMembers(null);

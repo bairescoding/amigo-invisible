@@ -211,10 +211,10 @@
 .hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
 
 #manual-members { margin-block: 1rem; }
-#manual-member-list:empty { display: none; }
-#manual-member-list { list-style: none; padding: 0; }
-#manual-member-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-block: .5rem; }
-#manual-member-list li span { min-width: 0; overflow-wrap: anywhere; }
+:is(#manual-member-list,#draft-people):empty { display: none; }
+:is(#manual-member-list,#draft-people) { list-style: none; padding: 0; }
+:is(#manual-member-list,#draft-people) li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-block: .5rem; }
+:is(#manual-member-list,#draft-people) li span { min-width: 0; overflow-wrap: anywhere; }
 
 #enrollment-options { min-inline-size: 0; }
 #link-enrollment { display: inline-block; width: auto; padding: 0; margin-inline-end: .35rem; }

@@ -19,7 +19,7 @@ const statuses = {"pendiente":"Pendiente","en revision":"En revisión","resuelto
 const auditLabels = {
   "events.insert":"Creó un sorteo","events.update":"Editó un sorteo","events.draw":"Realizó un sorteo",
   "events.delete":"Eliminó un sorteo","members.insert":"Agregó una inscripción",
-  "members.manual_update":"Editó una inscripción manual",
+  "members.manual_update":"Editó una inscripción manual","members.manual_delete":"Quitó una inscripción manual",
   "amigo_profiles.insert":"Creó su perfil","amigo_profiles.update":"Editó su perfil","amigo_profiles.delete":"Eliminó el perfil",
   "amigo_profiles.signup":"Alta de usuario",
   "amigo_profiles.admin_update":"Actualizó un perfil",
@@ -356,6 +356,23 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
     const cells = [build("code",row.id),row.title,row.join_code ? build("code",row.join_code) : "—",row.drawn ? "Realizado" : "Pendiente",String(row.count),
       displayDate(row.close_date),displayDate(row.gift_date)];
     if (view !== "active") return {cells};
+    const deletion = build("details");
+    deletion.append(build("summary","Eliminar sorteo"));
+    const deleteForm = build("form");
+    deleteForm.className = "nested";
+    deleteForm.append(build("p","Se eliminarán el sorteo, las inscripciones y las asignaciones."));
+    const confirmation = input("text");
+    confirmation.required = true;
+    confirmation.pattern = "ELIMINAR";
+    confirmation.autocomplete = "off";
+    labeled(deleteForm,"Escribí ELIMINAR para confirmar",confirmation);
+    submit(deleteForm,"Eliminar sorteo",action,async () => {
+      await rpc("delete_event",{p_event:row.id,p_confirmation:confirmation.value});
+      await load("admin");
+      feedback("Sorteo eliminado.","success");
+    });
+    deleteForm.querySelector("button").classList.add("danger");
+    deletion.append(deleteForm);
     const details = build("details");
     details.append(build("summary","Editar sorteo"));
     const form = build("form");
@@ -407,7 +424,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,resetPas
       feedback("Sorteo actualizado.","success");
     });
     details.append(form);
-    return {cells,controls:[details]};
+    return {cells,controls:[details,deletion]};
   }
 
   get("support-form").addEventListener("submit",event => {
