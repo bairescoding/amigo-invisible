@@ -589,6 +589,8 @@ try {
 
   function render(event) {
     const previousRecipient = shown?.recipient;
+    const changedDraw = shown?.draw_version !== event.draw_version;
+    if (changedDraw) closeReveal();
     renderEventCalendar(event);
     shown = event;
     el("event-title").textContent = event.title;
@@ -607,6 +609,8 @@ try {
     el("invite-code-line").hidden = !event.join_code;
     el("invite-code").textContent = event.join_code ?? "";
     el("run").hidden = !event.can_draw;
+    el("redraw").hidden = !event.can_redraw;
+    if (changedDraw || !event.can_redraw) resetRedraw();
     renderManualMembers(event);
     el("join").hidden = !(event.link_enrollment !== false && event.open && !event.joined && event.email);
     el("join-title").textContent = "Inscribirme";
@@ -616,8 +620,8 @@ try {
     el("email").disabled = Boolean(usernameAccount);
     el("email").value = event.email ?? "";
     el("personal").hidden = !event.recipient;
-    if (previousRecipient !== event.recipient || !el("personal").firstChild) {
-      el("personal").replaceChildren(...(event.recipient ? [revealControl(current,event.drawn && event.gift > event.today)] : []));
+    if (changedDraw || previousRecipient !== event.recipient || !el("personal").firstChild) {
+      el("personal").replaceChildren(...(event.recipient ? [revealControl(current,event.drawn && event.gift > event.today,event.draw_version)] : []));
     }
     el("all").hidden = !event.pairs;
     el("pairs").replaceChildren(...(event.pairs ?? []).map(([giver,receiver]) => {
@@ -682,8 +686,8 @@ try {
   }
 
   const seenAssignments = new Set();
-  function revealControl(eventId, highlight) {
-    const seenKey = "amigo-assignment-seen:" + currentUser + ":" + eventId;
+  function revealControl(eventId, highlight, version) {
+    const seenKey = "amigo-assignment-seen:" + currentUser + ":" + eventId + (version ? ":" + version : "");
     let seen = seenAssignments.has(seenKey);
     try { seen ||= localStorage.getItem(seenKey) === "1"; } catch {}
 
@@ -865,7 +869,7 @@ try {
       badges.append(badge);
     }
     card.append(header,badges);
-    if (event.has_recipient) card.append(revealControl(event.id,event.drawn && !event.historical));
+    if (event.has_recipient) card.append(revealControl(event.id,event.drawn && !event.historical,event.draw_version));
     return card;
   }
 
@@ -1079,6 +1083,37 @@ try {
       await Promise.all([loadEvent(),loadMine()]);
     });
   });
+  function resetRedraw() {
+    el("redraw-form").reset();
+    el("redraw-form").hidden = true;
+    el("redraw").setAttribute("aria-expanded","false");
+  }
+
+  el("redraw").addEventListener("click",() => {
+    if (!shown?.can_redraw) return;
+    el("redraw-form").hidden = false;
+    el("redraw").setAttribute("aria-expanded","true");
+    el("redraw-confirm").focus();
+  });
+  el("cancel-redraw").addEventListener("click",() => {
+    resetRedraw();
+    el("redraw").focus();
+  });
+  el("redraw-form").addEventListener("submit",event => {
+    event.preventDefault();
+    if (!shown?.can_redraw || el("redraw-confirm").value !== "SORTEAR") return;
+    const id = current;
+    const version = shown.draw_version;
+    action(event.submitter,async () => {
+      await rpc("redraw",{p_event:id,p_confirmation:"SORTEAR",p_expected:version});
+      if (current !== id) return;
+      closeReveal();
+      resetRedraw();
+      await Promise.all([loadEvent(),loadMine()]);
+      feedback("Sorteo realizado de nuevo.","success");
+    });
+  });
+
   el("run").addEventListener("click",() => {
     if (!shown?.can_draw || !confirm("¿Hacer el sorteo con las personas inscriptas?")) return;
     action(el("run"),async () => {

@@ -55,3 +55,7 @@ Aplicá `supabase/gestion-sorteos.sql` después de `supabase/modalidad-inscripci
 ### Actualización 1.12.5
 
 Aplicá `supabase/avatares-gestion-participantes.sql` y después `supabase/usuario-participantes.sql`. Los formularios muestran Usuario y admiten un nombre de una sola palabra.
+
+### Actualización 1.13.0
+
+Aplicá `supabase/sorteo-aleatorio-y-repeticion.sql` después de `supabase/usuario-participantes.sql` y `supabase/modalidad-inscripcion.sql`. Al actualizar la versión, reemplazá la lista de notas en `index.html` por las novedades de esa versión.
