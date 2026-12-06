@@ -63,3 +63,7 @@ Aplicá `supabase/sorteo-aleatorio-y-repeticion.sql` después de `supabase/usuar
 ### Actualización 1.14.0
 
 Aplicá `supabase/aviso-correo-sorteo.sql` después de `supabase/sorteo-aleatorio-y-repeticion.sql`. El aviso abre un borrador en el cliente de correo del organizador.
+
+### Actualización 1.15.0
+
+Aplicá `supabase/fechas-avisos-sorteo.sql` después de `supabase/aviso-correo-sorteo.sql`. La base marca las repeticiones desde esta versión y bloquea el aviso por correo para sorteos históricos.

@@ -118,10 +118,28 @@ function whatsappUrl(message, url) {
 function shareWhatsApp(message, url) {
   window.open(whatsappUrl(message, url), "_blank", "noopener,noreferrer");
 }
+function isHistoricalNotice(event) {
+  return Boolean(event.historical || (event.drawn && event.gift && event.gift <= localDate()));
+}
+function drawNoticeLines(event) {
+  const format = date => new Intl.DateTimeFormat("es-AR",{dateStyle:"long",timeZone:"UTC"}).format(new Date(date + "T00:00:00Z"));
+  const lines = ["Amigo Invisible: " + event.title];
+  if (event.drawn) {
+    lines.push(event.redrawn ? "El sorteo se hizo de nuevo." : "El sorteo ya se realizó.");
+    if (event.draw_date) lines.push("Fecha del sorteo: " + format(event.draw_date));
+  } else {
+    lines.push("El sorteo todavía está pendiente.");
+    if (event.close) lines.push("Cierre de inscripción: " + format(event.close) + ". A partir de esa fecha se puede sortear.");
+  }
+  if (event.gift) lines.push("Entrega de regalos: " + format(event.gift));
+  const code = event.join_code ?? event.code;
+  if (code) lines.push("Código del sorteo: " + code);
+  lines.push(event.drawn ? "Iniciá sesión para ver en privado a quién te tocó." : "Ingresá a Amigo Invisible para ver el sorteo.");
+  return lines;
+}
 function shareDrawWhatsApp(event, url) {
-  const lines = ["Amigo Invisible: " + event.title, "Ingresá para participar o consultar el sorteo."];
-  if (event.join_code) lines.push("Código del sorteo: " + event.join_code);
-  shareWhatsApp(lines.join("\n"), url);
+  if (isHistoricalNotice(event)) return;
+  shareWhatsApp(drawNoticeLines(event).join("\n"), url);
 }
 const siteMessage = "¡Conocé Amigo Invisible! Organizá sorteos con tus amigos y familia.";
 setupFloatingShare(el("whatsapp-site"), () => shareWhatsApp(siteMessage, root.href));
@@ -136,16 +154,11 @@ function invitationKey(value) {
 }
 const invitation = invitationKey(params.get("s") ?? params.get("sorteo"));
 const eventLink = id => new URL((uuid.test(id) ? "?sorteo=" : "?s=") + id, root).href;
-function drawMailto({title,code,emails},link) {
-  const to = emails.map(email => encodeURIComponent(email).replace("%40","@")).join(",");
-  const subject = "Resultado de Amigo Invisible · " + title.replace(/\s+/g," ").trim();
-  const body = [
-    "¡Ya está listo el sorteo de Amigo Invisible!",
-    "Sorteo: " + title,
-    "Enlace: " + link,
-    "Código: " + code,
-    "Iniciá sesión con tu cuenta para ver en privado a quién te tocó."
-  ].join("\r\n\r\n");
+function drawMailto(info,link) {
+  const to = info.emails.map(email => encodeURIComponent(email).replace("%40","@")).join(",");
+  const topic = info.redrawn ? "Nuevo resultado" : info.drawn ? "Resultado" : "Aviso";
+  const subject = topic + " de Amigo Invisible · " + info.title.replace(/\s+/g," ").trim();
+  const body = [...drawNoticeLines(info),"Enlace: " + link].join("\r\n\r\n");
   return "mailto:" + to + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
 }
 
@@ -617,12 +630,13 @@ try {
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
     renderParticipants(event);
-    el("share").hidden = !event.owner || event.link_enrollment === false;
+    el("share").hidden = !event.owner || statuses.historical || event.link_enrollment === false;
+    el("whatsapp-private").hidden = !(event.owner && !statuses.historical && event.link_enrollment === false);
     el("invite").value = eventLink(event.join_code ?? current);
     el("invite-code-line").hidden = !event.join_code;
     el("invite-code").textContent = event.join_code ?? "";
     el("run").hidden = !event.can_draw;
-    el("email-draw").hidden = !(event.owner && event.drawn);
+    el("email-draw").hidden = !event.owner || statuses.historical;
     el("redraw").hidden = !event.can_redraw;
     if (changedDraw || !event.can_redraw) resetRedraw();
     renderManualMembers(event);
@@ -865,7 +879,7 @@ try {
     shareActions.className = "gift-share-actions";
     shareActions.append(share, whatsapp);
     header.append(heading);
-    if (event.link_enrollment !== false) header.append(shareActions);
+    if (event.link_enrollment !== false && !isHistoricalNotice(event)) header.append(shareActions);
     const badges = document.createElement("ul");
     badges.className = "gift-card-status";
     for (const [label,kind,symbol] of [
@@ -1137,7 +1151,7 @@ try {
     });
   });
   el("email-draw").addEventListener("click",() => {
-    if (!shown?.owner || !shown.drawn) return;
+    if (!shown?.owner || isHistoricalNotice(shown)) return;
     const id = current;
     const user = currentUser;
     action(el("email-draw"),async () => {
@@ -1152,6 +1166,11 @@ try {
   el("whatsapp-invite").addEventListener("click", () => {
     if (!shown?.owner) return;
     shareDrawWhatsApp(shown, el("invite").value);
+  });
+  el("whatsapp-private").addEventListener("click",() => {
+    if (!shown?.owner || isHistoricalNotice(shown)) return;
+    const code = shown.notice_code;
+    shareDrawWhatsApp({...shown,code},eventLink(code ?? current));
   });
   el("copy").addEventListener("click",async () => {
     try { await navigator.clipboard.writeText(el("invite").value); feedback("Enlace copiado.","success"); }

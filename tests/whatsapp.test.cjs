@@ -15,19 +15,26 @@ test("WhatsApp sin destinatario y con texto y enlace codificados",()=>{
  assert.equal(parsed.searchParams.get("text"),message+"\n\n"+url);
  assert.deepEqual(calls[0].slice(1),["_blank","noopener,noreferrer"]);
 });
-test("la invitación incluye el código cuando existe y conserva el enlace histórico", () => {
+test("los avisos comparten fechas y distinguen pendientes, resultados y nuevos sorteos", () => {
   const calls = [];
-  const ctx = {window:{open:url => calls.push(new URL(url).searchParams.get("text"))}};
-  const shares = app.slice(app.indexOf("function whatsappUrl("), app.indexOf("setupFloatingShare(el"));
-  runInNewContext(shares + "\nthis.siteText = siteMessage;", ctx);
-  const url = "https://example.org/fork/?s=DBEE045B3179";
-  const legacy = "https://example.org/fork/?sorteo=2f214674-e609-4b38-907f-ae1b5e499686";
-  const event = {title:"Prueba de Amigo Invisible: Navidad 2026", join_code:"DBEE045B3179"};
-  const text = "Amigo Invisible: Prueba de Amigo Invisible: Navidad 2026\nIngresá para participar o consultar el sorteo.";
-  ctx.shareDrawWhatsApp(event, url);
-  ctx.shareDrawWhatsApp({title:event.title}, legacy);
-  assert.deepEqual(calls, [text + "\nCódigo del sorteo: DBEE045B3179\n\n" + url, text + "\n\n" + legacy]);
-  assert.equal(ctx.siteText, "¡Conocé Amigo Invisible! Organizá sorteos con tus amigos y familia.");
+  const ctx = {localDate:()=> "2026-12-05",window:{open:url => calls.push(new URL(url).searchParams.get("text"))}};
+  runInNewContext(app.slice(app.indexOf("function whatsappUrl("),app.indexOf("const siteMessage")) +
+    app.slice(app.indexOf("function drawMailto("),app.indexOf("const dateFmt")),ctx);
+  const link = "https://example.org/?s=DBEE045B3179";
+  const pending = {title:"Fiesta",join_code:"DBEE045B3179",close:"2026-12-08",gift:"2026-12-20"};
+  const drawn = {...pending,drawn:true,draw_date:"2026-12-05"};
+  ctx.shareDrawWhatsApp(pending,link);
+  ctx.shareDrawWhatsApp(drawn,link);
+  ctx.shareDrawWhatsApp({...drawn,redrawn:true},link);
+  ctx.shareDrawWhatsApp({...drawn,gift:"2026-12-05"},link);
+  assert.equal(calls.length,3);
+  assert.match(calls[0],/Cierre de inscripción: 8 de diciembre de 2026/);
+  assert.match(calls[1],/Fecha del sorteo: 5 de diciembre de 2026/);
+  assert.match(calls[2],/El sorteo se hizo de nuevo/);
+  for (const call of calls) assert.match(call,/Entrega de regalos: 20 de diciembre de 2026/);
+  const mail = new URL(ctx.drawMailto({...drawn,redrawn:true,emails:["a@example.org"]},link));
+  assert.match(mail.searchParams.get("body"),/El sorteo se hizo de nuevo/);
+  assert.match(mail.searchParams.get("body"),/Entrega de regalos: 20 de diciembre de 2026/);
 });
 
 test("accesos públicos y de invitación presentes",()=>{
