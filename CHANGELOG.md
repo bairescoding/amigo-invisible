@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## v1.18.13
+
+- Instala Supabase desde GitHub Actions e inicializa el correo del administrador global cuando todavía no hay uno configurado.
+- Conserva la configuración existente y detiene el despliegue si el correo de GitHub difiere.
+- Despliega y verifica el registro local, la compactación y el restablecimiento administrativo de contraseñas antes de publicar en GitHub Pages.
+- Documenta la instalación y actualización de un fork independiente.
+
 ## 1.18.12
 
 - Agrega un utilitario para preparar respaldos cifrados con UUID de cuenta remapeados y migrar sorteos, participantes, perfiles, soporte y auditoría entre proyectos Supabase sin copiar credenciales.

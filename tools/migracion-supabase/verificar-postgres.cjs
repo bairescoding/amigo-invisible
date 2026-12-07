@@ -55,6 +55,31 @@ async function login(db, uid) {
   await scalar(db, "select set_config('request.jwt.claim.sub', $1, false)", [uid]);
 }
 
+async function verifyBootstrap(db, adminId) {
+  const bootstrap = fs.readFileSync(path.join(root, 'supabase/ci/inicializar-administrador.sql'), 'utf8');
+  const expected = ['admin@example.test'];
+  assert.equal(Number(await scalar(db, 'select count(*) from amigo.global_admin_config')), 0);
+  await db.query(bootstrap, expected);
+  await db.query(bootstrap, expected);
+  await db.query(bootstrap, ['otro@example.test']);
+  assert.equal(Number(await scalar(db, 'select count(*) from amigo.global_admin_config')), 1);
+  assert.equal(await scalar(db, 'select email from amigo.global_admin_config'), expected[0]);
+
+  await login(db, adminId);
+  assert.equal(await scalar(db, 'select public.amigo_is_admin()'), true);
+  await assert.rejects(db.query(bootstrap, expected), /permission denied/);
+  await db.exec('reset role');
+  await db.query("update auth.users set email_confirmed_at=null where id=$1", [adminId]);
+  await login(db, adminId);
+  assert.equal(await scalar(db, 'select public.amigo_is_admin()'), false);
+  await db.exec('reset role');
+  await db.query("update auth.users set email_confirmed_at=now() where id=$1", [adminId]);
+  await login(db, adminId);
+  await scalar(db, "select set_config('request.jwt.claim.sub', '', false)");
+  assert.equal(await scalar(db, 'select public.amigo_is_admin()'), false);
+  await db.exec('reset role');
+}
+
 async function seedAccounts(db, ids) {
   await db.exec(authFixture);
   await db.exec(schema);
@@ -64,7 +89,7 @@ async function seedAccounts(db, ids) {
            ($3,'admin@example.test',now(),'{}','{}')`, ids);
   await db.query(`insert into auth.identities (user_id,provider,provider_id)
     values ($1,'email',$1::uuid::text), ($2,'google','987654321'), ($3,'email',$3::uuid::text)`, ids);
-  await db.exec("insert into amigo.global_admin_config(email) values ('admin@example.test')");
+  await verifyBootstrap(db, ids[2]);
 }
 
 async function run() {
@@ -130,7 +155,7 @@ async function run() {
     await destination.exec('reset role');
     assert.equal(Number(await scalar(destination, 'select count(*) from amigo.members')), 2);
     assert.equal(Number(await scalar(destination, 'select count(*) from amigo.support_replies')), 2);
-    console.log('Migración SQL verificada en dos bases PostgreSQL efímeras.');
+    console.log('Instalación, administrador y migración SQL verificados en dos bases PostgreSQL efímeras.');
   } finally {
     await Promise.all([source.close(), destination.close()]);
   }

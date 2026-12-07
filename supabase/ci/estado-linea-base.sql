@@ -2,7 +2,7 @@ with objects as (
   select to_regclass('amigo.global_admin_config') is not null as admin_config,
     to_regnamespace('amigo') is not null or to_regclass('public.amigo_profiles') is not null as existing
 )
-select existing,
+select existing, admin_config,
   admin_config
     and to_regclass('public.amigo_email_claims') is not null
     and to_regclass('amigo.support_replies') is not null

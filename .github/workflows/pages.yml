@@ -25,7 +25,11 @@ jobs:
         with:
           node-version: '24'
       - name: Ejecutar pruebas
-        run: node --test tests/*.test.cjs
+        run: |
+          node --test tests/*.test.cjs
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
+          npm install --prefix "$RUNNER_TEMP/amigo-tests" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.2
+          NODE_PATH="$RUNNER_TEMP/amigo-tests/node_modules" node tools/migracion-supabase/verificar-postgres.cjs
       - name: Empaquetar esquema y migraciones
         run: |
           mkdir -p release/supabase/migrations
@@ -35,11 +39,26 @@ jobs:
           for migration in supabase/migrations/*.sql; do
             cp "$migration" release/supabase/migrations/
           done
-          printf 'project_id = "amigo-invisible"\n' > release/supabase/config.toml
+          cp -r supabase/functions release/supabase/
+          cat > release/supabase/config.toml <<'TOML'
+          project_id = "amigo-invisible"
+
+          [functions.registrar-usuario]
+          verify_jwt = false
+
+          [functions.compactar-base]
+          verify_jwt = true
+
+          [functions.restablecer-contrasena]
+          verify_jwt = true
+          TOML
           printf '%s\n' "$GITHUB_SHA" > release/commit.txt
           (
             cd release
-            sha256sum schema.sql commit.txt supabase/config.toml supabase/migrations/*.sql > SHA256SUMS
+            {
+              sha256sum schema.sql commit.txt supabase/config.toml supabase/migrations/*.sql
+              find supabase/functions -type f -print0 | sort -z | xargs -0 sha256sum
+            } > SHA256SUMS
           )
       - uses: actions/upload-artifact@v4
         id: package
@@ -53,6 +72,9 @@ jobs:
     needs: package
     runs-on: ubuntu-latest
     environment: supabase
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v5
@@ -67,34 +89,18 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
-      - name: Aplicar migraciones
+      - uses: actions/configure-pages@v5
+        id: pages-config
+      - name: Instalar y verificar Supabase
         working-directory: release
         env:
           ADOPT_BASELINE: ${{ inputs.adopt_baseline || false }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL }}
-        run: python3 "$GITHUB_WORKSPACE/supabase/ci/desplegar-api.py"
-      - name: Desplegar Edge Functions
-        if: vars.SUPABASE_DEPLOY_EDGE_FUNCTIONS == 'true'
-        env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: |
-          test -n "$SUPABASE_ACCESS_TOKEN"
-          project_ref="${SUPABASE_URL#https://}"
-          project_ref="${project_ref%.supabase.co}"
-          supabase functions deploy registrar-usuario compactar-base --remote="$project_ref" --use-api --yes
-      - name: Verificar la API del proyecto
-        env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          test -n "$SUPABASE_PUBLISHABLE_KEY"
-          curl --silent --show-error --fail --retry 4 --retry-all-errors --max-time 15 \
-            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            "$SUPABASE_URL/rest/v1/rpc/amigo_password_policy" | \
-            python3 -c 'import json,sys; p=json.load(sys.stdin); sys.exit(0 if type(p.get("min_length")) is int and type(p.get("complex")) is bool else 1)'
+          GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL || vars.GLOBAL_ADMIN_EMAIL }}
+          PAGES_ORIGIN: ${{ steps.pages-config.outputs.origin }}
+        run: python3 "$GITHUB_WORKSPACE/supabase/ci/desplegar-api.py"
 
   pages:
     name: Publicar el sitio
@@ -121,7 +127,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Preparar sitio
         env:
-          GLOBAL_ADMIN_EMAIL: ${{ secrets.GLOBAL_ADMIN_EMAIL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
@@ -133,9 +138,6 @@ jobs:
           import json, os, re
           from html import unescape
           from pathlib import Path
-          admin = os.environ["GLOBAL_ADMIN_EMAIL"].strip()
-          if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", admin) or admin.lower().endswith(".invalid"):
-              raise SystemExit("Configurá GLOBAL_ADMIN_EMAIL en los secretos del repositorio.")
           url = os.environ["SUPABASE_URL"]
           key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
           if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", url):
