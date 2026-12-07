@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 1.18.12
+
+- Agrega un utilitario para preparar respaldos cifrados con UUID de cuenta remapeados y migrar sorteos, participantes, perfiles, soporte y auditoría entre proyectos Supabase sin copiar credenciales.
+- Incluye pruebas automatizadas y un [procedimiento de migración](docs/migracion-supabase.md) para cuentas locales y Google.
+
 ## 1.18.11
 
 - Centra los botones de formularios y las acciones del sorteo en pantallas anchas y angostas.
