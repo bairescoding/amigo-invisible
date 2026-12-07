@@ -1,0 +1,142 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const {PGlite} = require('@electric-sql/pglite');
+const {pgcrypto} = require('@electric-sql/pglite/contrib/pgcrypto');
+const {prepare} = require('./preparar.cjs');
+
+const root = path.resolve(__dirname, '../..');
+const schema = execFileSync(process.execPath, [path.join(root, 'supabase/instalar.cjs')], {encoding: 'utf8'});
+const inventory = fs.readFileSync(path.join(__dirname, 'inventario.sql'), 'utf8');
+const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
+const owner = id(1);
+const google = id(2);
+const admin = id(3);
+const newOwner = id(11);
+const newGoogle = id(12);
+const newAdmin = id(13);
+const event = id(21);
+const first = id(22);
+const second = id(23);
+const ticket = id(24);
+const deleted = id(25);
+
+// Reproduce el contrato SQL de Auth con identidades sintéticas. OAuth y GoTrue no intervienen.
+const authFixture = `
+  create role anon;
+  create role authenticated;
+  create role service_role;
+  create schema auth;
+  create schema extensions;
+  create table auth.users (
+    id uuid primary key, email text unique, email_confirmed_at timestamptz,
+    raw_app_meta_data jsonb, raw_user_meta_data jsonb, encrypted_password text,
+    banned_until timestamptz, deleted_at timestamptz, is_anonymous boolean default false,
+    updated_at timestamptz, created_at timestamptz default now(), last_sign_in_at timestamptz
+  );
+  create table auth.identities (user_id uuid references auth.users, provider text, provider_id text);
+  create table auth.sessions (id uuid primary key, user_id uuid references auth.users);
+  create table auth.audit_log_entries (id uuid primary key, created_at timestamptz, payload jsonb);
+  create function auth.uid() returns uuid language sql stable
+    as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+`;
+
+async function scalar(db, sql, params = []) {
+  const {rows} = await db.query(sql, params);
+  return Object.values(rows[0])[0];
+}
+
+async function login(db, uid) {
+  await db.exec('set role authenticated');
+  await scalar(db, "select set_config('request.jwt.claim.sub', $1, false)", [uid]);
+}
+
+async function seedAccounts(db, ids) {
+  await db.exec(authFixture);
+  await db.exec(schema);
+  await db.query(`insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+    values ($1,'local@amigo-invisible.invalid',now(),'{"amigo_auth":"username"}','{"amigo_signup_email":"contacto@example.test"}'),
+           ($2,'google@example.test',now(),'{}','{}'),
+           ($3,'admin@example.test',now(),'{}','{}')`, ids);
+  await db.query(`insert into auth.identities (user_id,provider,provider_id)
+    values ($1,'email',$1::uuid::text), ($2,'google','987654321'), ($3,'email',$3::uuid::text)`, ids);
+  await db.exec("insert into amigo.global_admin_config(email) values ('admin@example.test')");
+}
+
+async function run() {
+  const source = new PGlite({extensions: {pgcrypto}});
+  const destination = new PGlite({extensions: {pgcrypto}});
+  try {
+    await seedAccounts(source, [owner, google, admin]);
+    await seedAccounts(destination, [newOwner, newGoogle, newAdmin]);
+    await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at)
+      values ($1,$2,'Sorteo de prueba', current_date+10,current_date-1,now())`, [event, owner]);
+    await source.query(`insert into amigo.members (event_id,id,full_name,phone,email,recipient)
+      values ($1,$2,'Persona Uno','12345678','local@amigo-invisible.invalid',$3),
+             ($1,$3,'Persona Dos','12345678','google@example.test',$2)`, [event, first, second]);
+    await source.query(`insert into amigo.support_requests (id,user_id,event_id,subject,message)
+      values ($1,$2,$3,'Consulta','Mensaje')`, [ticket, google, event]);
+    await source.query(`insert into amigo.support_replies (ticket_id,from_support,message)
+      values ($1,true,'Respuesta')`, [ticket]);
+    await source.query("insert into amigo.audit(actor,action,target) values ($1,'amigo_profiles.update',$2)",
+      [deleted, owner]);
+
+    const projectA = 'a'.repeat(20);
+    const projectB = 'b'.repeat(20);
+    const from = await scalar(source, inventory.replace(":'project_ref'", '$1::text'), [projectA]);
+    const to = await scalar(destination, inventory.replace(":'project_ref'", '$1::text'), [projectB]);
+    const approvals = {format: 1, source: projectA, destination: projectB, accounts: [
+      {from: owner, to: newOwner}, {from: google, to: newGoogle}, {from: admin, to: newAdmin}
+    ]};
+    await login(source, admin);
+    const snapshot = JSON.parse(await scalar(source, 'select public.amigo_admin_export_backup()'));
+    const mapped = prepare(snapshot, from, to, approvals);
+    const restore = 'select public.amigo_admin_restore_backup($1,$2,$3)';
+    await login(destination, newAdmin);
+    await assert.rejects(scalar(destination, restore, [JSON.stringify(snapshot), '', true]), /mismo ID/);
+    const preview = await scalar(destination, restore, [JSON.stringify(mapped), '', true]);
+    assert.equal(preview.members, 2);
+    assert.equal(preview.support_replies, 1);
+    assert.deepEqual(await scalar(destination, restore, [JSON.stringify(mapped), 'RESTAURAR', false]), preview);
+
+    await destination.exec('reset role');
+    assert.equal(await scalar(destination, 'select owner_id from amigo.events'), newOwner);
+    assert.equal(await scalar(destination, 'select recipient from amigo.members where id=$1', [first]), second);
+    assert.equal(await scalar(destination, 'select user_id from amigo.support_requests'), newGoogle);
+    assert.equal(await scalar(destination, 'select ticket_id from amigo.support_replies'), ticket);
+    assert.equal(await scalar(destination, 'select user_id from public.amigo_email_claims where email=$1',
+      ['contacto@example.test']), newOwner);
+    assert.equal(await scalar(destination, 'select target from amigo.audit where actor=$1', [deleted]), newOwner);
+    assert.equal(await scalar(destination, "select actor from amigo.audit where action='database.restored'"), newAdmin);
+    assert.equal(Number(await scalar(destination,
+      "insert into amigo.support_replies(ticket_id,from_support,message) values ($1,true,'Nueva') returning id",
+      [ticket])), snapshot.support_replies[0].id + 1);
+
+    await login(destination, newOwner);
+    assert.equal((await scalar(destination, 'select public.amigo_get($1)', [event])).owner, true);
+    assert.equal((await scalar(destination, 'select public.amigo_recipient($1)', [event])).name, 'Persona Dos');
+    await login(destination, newGoogle);
+    assert.equal((await scalar(destination, 'select public.amigo_get($1)', [event])).owner, false);
+    assert.equal((await scalar(destination, 'select public.amigo_recipient($1)', [event])).name, 'Persona Uno');
+    await assert.rejects(scalar(destination, restore, [JSON.stringify(mapped), '', true]), /permiso/);
+    await login(destination, newAdmin);
+    assert.equal(await scalar(destination, 'select public.amigo_recipient($1)', [event]), null);
+    mapped.members[0].email = mapped.members[1].email;
+    await assert.rejects(scalar(destination, restore, [JSON.stringify(mapped), 'RESTAURAR', false]), /duplicate key/);
+    await destination.exec('reset role');
+    assert.equal(Number(await scalar(destination, 'select count(*) from amigo.members')), 2);
+    assert.equal(Number(await scalar(destination, 'select count(*) from amigo.support_replies')), 2);
+    console.log('Migración SQL verificada en dos bases PostgreSQL efímeras.');
+  } finally {
+    await Promise.all([source.close(), destination.close()]);
+  }
+}
+
+run().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

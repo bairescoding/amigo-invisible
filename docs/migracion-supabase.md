@@ -66,10 +66,20 @@ Usar **remapeo**. El inventario es una proyección explícita de UUID, correo de
 
 - `node --test tests/backup.test.cjs tests/migracion-supabase.test.cjs` verifica el transformador y el cifrado con datos sintéticos.
 - En los proyectos descartables, probá una cuenta local, una Google y, si existen en origen, una cuenta con dos métodos. Verificá que la contraseña original no funcione en destino y que el nuevo inicio de sesión OAuth genere su propia sesión.
-- Incluí dos sorteos, uno con resultado y otro sin sortear, participantes manuales y registrados, un usuario ajeno, perfiles, tickets con respuestas, y auditoría con actores activos, nulos y eliminados. Compará ID, fechas, estados, destinatarios, conteos y acciones, y verificá que el UID nuevo corresponda al organizador. Comprobá que un ajeno no pueda abrir ni revelar resultados y que un participante solo vea su propio resultado.
+- Incluí dos sorteos, uno con resultado y otro sin sortear, participantes manuales y registrados, un usuario ajeno, perfiles, tickets con respuestas, y auditoría con actores activos, nulos y eliminados. Compará ID, fechas, estados, destinatarios, conteos y acciones, y verificá que el UID nuevo corresponda al organizador. Comprobá que un ajeno no pueda revelar resultados y que un participante solo vea su propio resultado.
 - Confirmá que soporte y auditoría reciben nuevos ID sin colisión, y que la restauración agrega `database.restored`. Verificá que un usuario corriente siga sin acceso a Administración. Los administradores se habilitan por separado en el destino.
 - Forzá un correo duplicado en los datos sintéticos para comprobar que una falla al restaurar revierte todas las escrituras de aplicación. Las altas de Auth ocurren antes y fuera de esa transacción. Si falla el ensayo, conservá el origen operativo y recreá el destino descartable antes de repetir. Si se aprueba un corte real, mantené el origen disponible en modo de solo lectura durante la validación y definí cómo reconciliar escrituras antes de volver a apuntar a él.
 - Eliminá los inventarios, aprobaciones y respaldos de prueba según la política de retención. Contienen datos personales y resultados de sorteos. No los subas a GitHub ni los pases por logs, correo o chats.
+
+## Verificación local de PostgreSQL
+
+El ensayo instala el esquema versionado en dos instancias efímeras de PostgreSQL con PGlite. Usa tablas y JWT sintéticos para simular el contrato SQL de Auth. Verifica la exportación, el inventario, la vista previa, la restauración, los destinatarios, los permisos, la secuencia de soporte y la reversión ante un duplicado. La prueba de OAuth y de sesiones reales sigue a cargo del ensayo con proyectos descartables.
+
+```bash
+amigo_deps="$(mktemp -d)"
+npm install --prefix "$amigo_deps" --no-audit --no-fund @electric-sql/pglite@0.6.2
+NODE_PATH="$amigo_deps/node_modules" node tools/migracion-supabase/verificar-postgres.cjs
+```
 
 ## Referencias
 
