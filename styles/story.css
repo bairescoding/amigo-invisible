@@ -236,7 +236,6 @@ body:has(#account-menu:not([hidden])) .quick-nav {
 #account #admin-link { align-self: center; color: var(--ink); }
 #login-dialog { padding: clamp(1rem, 4vw, 1.75rem); border-top: .3rem solid #65b6a5; }
 #login-dialog input { background: #f5fbfa; }
-#login-dialog .profile-actions > button { flex: 1 1 9rem; }
 .gift-card-heading h3 {
   font-size: clamp(1.35rem, 4.7vw, 1.9rem);
   line-height: 1.15;

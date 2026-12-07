@@ -134,7 +134,7 @@ summary { cursor: pointer; font-weight: 700; }
 .dates > div { background: #edf7ff; padding: .75rem; border-radius: .65rem; }
 .dates dt { font-weight: 700; }
 .dates dd { margin: .2rem 0 0; }
-#share button, #run { margin-top: .75rem; }
+#share button { margin-top: .75rem; }
 #personal { font-size: 1.25rem; font-weight: 700; }
 #feedback p { margin: 0; }
 
@@ -146,7 +146,9 @@ summary { cursor: pointer; font-weight: 700; }
 #avatar-initial { display:grid; place-items:center; color:#153f71; font-weight:800; font-size:1.65rem; }
 #avatar-initial[hidden] { display:none; }
 .profile-email { overflow-wrap:anywhere; }
-.profile-actions { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1rem; }
+.profile-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:.55rem; margin-top:1rem; }
+.profile-actions > button { max-inline-size:100%; margin:0; }
+.profile-actions:has(> button:only-child[hidden]) { display:none; }
 .secondary { background:#e7f3ff; color:#153f71; }
 .secondary:hover { background:#d1e7fb; }
 .danger { background:#a42935; }

@@ -99,9 +99,15 @@ function input(type,value) {
   field.value = value ?? "";
   return field;
 }
+function centeredActions(...buttons) {
+  const row = build("div");
+  row.className = "profile-actions";
+  row.append(...buttons);
+  return row;
+}
 function submit(form,label,action,work) {
   const button = build("button",label);
-  form.append(button);
+  form.append(centeredActions(button));
   form.addEventListener("submit",event => {
     event.preventDefault();
     action(button,work);
@@ -274,7 +280,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         feedback("Respuesta enviada.","success");
       });
     }
-    detail.append(messages,more,form);
+    detail.append(messages,centeredActions(more),form);
     detail.open = row.id === openTicket;
     item.append(detail);
     return item;
@@ -302,7 +308,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
           (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : "."));
       }
       const [snapshot,response] = await Promise.all([
-        rpc("admin_export_backup"),fetch(new URL("../schema.sql?v=1.18.10",import.meta.url),{cache:"no-store"})
+        rpc("admin_export_backup"),fetch(new URL("../schema.sql?v=1.18.11",import.meta.url),{cache:"no-store"})
       ]);
       if (!response.ok) throw new Error("No pudimos obtener el esquema versionado del sitio.");
       const schema = await response.text();
@@ -347,7 +353,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       extract.addEventListener("click",() => {
         downloadBackup(new Blob([backup.schema],{type:"text/plain"}),"amigo-invisible-esquema.sql");
       });
-      review.append(extract);
+      review.append(centeredActions(extract));
       const summary = await rpc("admin_restore_backup",{p_snapshot:backup.snapshot,p_confirmation:"",p_preview:true});
       if (currentBackup !== backup) return;
       const confirmationForm = build("form");

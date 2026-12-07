@@ -181,11 +181,11 @@
 .admin-card progress { display: block; width: 100%; margin-top: .65rem; accent-color: #206ea9; }
 .participant-actions {
   display: grid;
+  justify-items: center;
   gap: .55rem;
   margin-block: .75rem;
 }
-.participant-form-actions > button { flex: 1 1 8rem; min-width: 0; }
-.database-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.database-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .database-actions button { margin: 0; }
 
 

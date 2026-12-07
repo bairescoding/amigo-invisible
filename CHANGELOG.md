@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 1.18.11
+
+- Centra los botones de formularios y las acciones del sorteo en pantallas anchas y angostas.
+
 ## 1.18.10
 
 - Muestra el identificador de auditoría en cada fila del historial y conserva la referencia al registro afectado.

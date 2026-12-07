@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Amigo invisible</title>
-<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/base.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.18.5">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
-<link rel="stylesheet" href="./styles/event.css?v=1.18.10">
+<link rel="stylesheet" href="./styles/event.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.18.5">
+<link rel="stylesheet" href="./styles/story.css?v=1.18.11">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/story/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -108,7 +108,7 @@
 <form id="join-code-form" class="nested">
 <label for="join-code">Código del sorteo</label>
 <input id="join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required autofocus>
-<button type="submit">Buscar sorteo</button>
+<div class="profile-actions"><button type="submit">Buscar sorteo</button></div>
 </form>
 </dialog>
 <dialog id="date-picker" class="event-calendar" aria-labelledby="date-picker-title">
@@ -122,7 +122,7 @@
 <thead><tr><th scope="col" abbr="Lunes">Lu</th><th scope="col" abbr="Martes">Ma</th><th scope="col" abbr="Miércoles">Mi</th><th scope="col" abbr="Jueves">Ju</th><th scope="col" abbr="Viernes">Vi</th><th scope="col" abbr="Sábado">Sá</th><th scope="col" abbr="Domingo">Do</th></tr></thead>
 <tbody id="date-picker-days"></tbody>
 </table>
-<button id="date-picker-clear" class="secondary" type="button">Quitar fecha</button>
+<div class="profile-actions"><button id="date-picker-clear" class="secondary" type="button">Quitar fecha</button></div>
 </dialog>
 <main>
 <section class="hero" hidden aria-labelledby="hero-title">
@@ -185,14 +185,14 @@
 <label for="draft-email">Correo electrónico</label><input id="draft-email" type="email" maxlength="254">
 <label for="draft-name">Usuario</label><input id="draft-name" maxlength="120">
 <label for="draft-phone">Celular (opcional)</label><input id="draft-phone" type="tel" maxlength="35">
-<div class="profile-actions participant-form-actions">
+<div class="profile-actions">
 <button id="draft-save" type="button">Confirmar</button>
 <button id="draft-cancel" type="button" class="secondary">Cancelar</button>
 <button id="draft-remove" type="button" class="danger" hidden>Eliminar</button>
 </div>
 </div>
 </fieldset>
-<div class="profile-actions participant-form-actions">
+<div class="profile-actions">
 <button id="create-submit" type="submit"><span class="ui-icon icon-plus story-icon" aria-hidden="true">+</span>Crear sorteo</button>
 <button id="cancel-create" class="secondary" type="button">Cancelar</button>
 </div>
@@ -236,7 +236,7 @@
 <label for="manual-member-email">Correo electrónico</label><input id="manual-member-email" type="email" maxlength="254">
 <label for="manual-member-name">Usuario</label><input id="manual-member-name" maxlength="120">
 <label for="manual-member-phone">Celular (opcional)</label><input id="manual-member-phone" type="tel" maxlength="35">
-<div class="profile-actions participant-form-actions">
+<div class="profile-actions">
 <button id="manual-member-save" type="button">Confirmar</button>
 <button id="manual-member-cancel" type="button" class="secondary">Cancelar</button>
 <button id="manual-member-remove" type="button" class="danger" hidden>Eliminar</button>
@@ -261,7 +261,7 @@
 <div><dt><span class="ui-icon icon-gift" aria-hidden="true">✦</span>Entrega del regalo</dt><dd id="gift-status"></dd></div>
 </dl>
 </section>
-<div id="join" class="profile-actions participant-form-actions" hidden>
+<div id="join" class="profile-actions" hidden>
 <button id="join-submit" type="button">Inscribirme</button>
 </div>
 <div class="profile-actions" id="draw-actions" hidden>
@@ -296,7 +296,7 @@
 <div class="profile-actions" id="support-draw-pages" hidden><button type="button" class="secondary" id="support-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="support-draw-next">Sorteos siguientes</button></div>
 <label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required>
 <label for="support-message">Contanos qué necesitás</label><textarea id="support-message" rows="4" maxlength="2000" required></textarea>
-<button>Enviar pedido</button>
+<div class="profile-actions"><button>Enviar pedido</button></div>
 </form>
 <h3>Mis pedidos</h3>
 <div id="support-tickets"></div>
@@ -333,15 +333,15 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.10">v1.18.10</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.11">v1.18.11</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.10</h2>
-<ul><li>El historial muestra el ID de cada entrada de auditoría y el registro afectado cuando corresponde.</li></ul>
+<h2>v1.18.11</h2>
+<ul><li>Centra los botones de formularios y las acciones del sorteo, incluso cuando pasan a otra línea.</li></ul>
 </section>
 </dialog>
 <script type="module">
@@ -380,6 +380,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.10"></script>
+<script type="module" src="./scripts/app.js?v=1.18.11"></script>
 </body>
 </html>
