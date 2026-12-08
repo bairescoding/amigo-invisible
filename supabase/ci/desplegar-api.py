@@ -203,13 +203,7 @@ def verify_permissions():
         raise SystemExit("Los permisos del administrador o del registro no coinciden con los esperados.")
 
 
-def verify_api():
-    verify_permissions()
-    for slug, verify_jwt in FUNCTIONS.items():
-        info = api("GET", f"functions/{slug}")
-        if info.get("slug") != slug or info.get("status") != "ACTIVE" or info.get("verify_jwt") is not verify_jwt:
-            raise SystemExit(f"{slug} falta, está inactiva o tiene una configuración JWT inesperada.")
-
+def verify_public_api():
     def eventually(check, label):
         for attempt in range(5):
             if check():
@@ -239,6 +233,37 @@ def verify_api():
         eventually(lambda: request_site(path, method="OPTIONS", origin="https://amigo-ci.invalid")
                    == (403, origin, {"code": "forbidden"}), f"el rechazo de otro origen en {slug}")
         print(f"Verificada: {slug}")
+
+
+def verify_api():
+    verify_permissions()
+    for slug, verify_jwt in FUNCTIONS.items():
+        info = api("GET", f"functions/{slug}")
+        if info.get("slug") != slug or info.get("status") != "ACTIVE" or info.get("verify_jwt") is not verify_jwt:
+            raise SystemExit(f"{slug} falta, está inactiva o tiene una configuración JWT inesperada.")
+    verify_public_api()
+
+
+def deploy_with_manual_edges(env):
+    """Migrate only an initialized target; Edge deployment is an operator step."""
+    sha = env.get("GITHUB_SHA", "")
+    if (env.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+            or env.get("GITHUB_REF") != "refs/heads/main"
+            or not re.fullmatch(r"[0-9a-f]{40}", sha)
+            or env.get("EDGE_VERIFIED_SHA", "").strip() != sha):
+        raise SystemExit("Confirmá primero las Edge Functions del commit exacto de main.")
+    state = read_state()
+    if state.get("existing") is not True or state.get("admin_config") is not True or not admin_matches():
+        raise SystemExit("El modo manual exige que el proyecto ya tenga esquema y administrador configurados.")
+    status, _, settings = request_site("/auth/v1/settings")
+    if (status != 200 or settings.get("mailer_autoconfirm") is not False
+            or not settings.get("external", {}).get("email")):
+        raise SystemExit("Verificá la clave publicable y la configuración de Auth del destino.")
+    # Before any migration, verify the independently deployed functions without mutating data.
+    verify_public_api()
+    apply_migrations()
+    verify_permissions()
+    verify_public_api()
 
 
 def configure(env):
@@ -272,4 +297,10 @@ def deploy():
 
 if __name__ == "__main__":
     configure(os.environ)
-    deploy()
+    mode = os.environ.get("SUPABASE_DEPLOY_MODE", "automated")
+    if mode == "manual_edges":
+        deploy_with_manual_edges(os.environ)
+    elif mode == "automated":
+        deploy()
+    else:
+        raise SystemExit("Modo de despliegue de Supabase inválido.")
