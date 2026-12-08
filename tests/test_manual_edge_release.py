@@ -20,6 +20,13 @@ class TestManualEdges(TestCase):
                     ci.deploy_with_manual_edges(dict(self.env, **{key: value}))
                 state.assert_not_called()
 
+    def test_push_reaches_read_only_preflight_only_on_matching_attestation(self):
+        env = dict(self.env, GITHUB_EVENT_NAME="push", EDGE_AUTOMATIC_VERIFIED_SHA=self.env["GITHUB_SHA"])
+        with patch.object(ci, "read_state", return_value={"existing": False}) as state:
+            with self.assertRaisesRegex(SystemExit, "ya tenga esquema"):
+                ci.deploy_with_manual_edges(env)
+            state.assert_called_once()
+
     def test_blocks_uninitialized_target_before_migrations(self):
         with patch.object(ci, "read_state", return_value={"existing": False}), patch.object(ci, "apply_migrations") as migrate:
             with self.assertRaises(SystemExit):
