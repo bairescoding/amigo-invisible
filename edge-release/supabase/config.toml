@@ -3,11 +3,11 @@ project_id = "amigo-invisible-edge"
 [db.seed]
 enabled = false
 
-[functions.compactar-base]
-verify_jwt = true
-
 [functions.registrar-usuario]
 verify_jwt = false
+
+[functions.compactar-base]
+verify_jwt = true
 
 [functions.restablecer-contrasena]
 verify_jwt = true
