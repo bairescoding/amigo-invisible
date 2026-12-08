@@ -1,7 +1,0 @@
-project_id = "amigo-invisible-edge-canary"
-
-[db.seed]
-enabled = false
-
-[functions.amigo-ci-canary]
-verify_jwt = false
