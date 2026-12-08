@@ -16,7 +16,7 @@ class Package(TestCase):
             for slug in edge.JWT:
                 f = src / "supabase" / "functions" / slug / "index.ts"
                 f.parent.mkdir(parents=True)
-                f.write_text("export {};")
+                f.write_text('const headers = {"Cache-Control":"no-store",};')
             loose = src / "supabase"
             (loose / "seed.sql").write_text("Never include")
             (loose / "migrations").mkdir()
