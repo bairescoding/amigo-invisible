@@ -46,6 +46,7 @@ function fixture() {
     uuid:/^[0-9a-f-]{36}$/i,
     signedIn:true, adminAllowed:false, current:null, shown:null, currentUser:"A",
     activeView:"#workspace", supportUI:{show:view=>views.push(view),events(){}},
+    opinion:{check(){}},
     rpc(name,args) {
       return new Promise(resolve=>calls.push({name,args,resolve}));
     },

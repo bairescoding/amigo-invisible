@@ -1,3 +1,4 @@
+import { reactions } from "./opinion.js?v=1.18.17";
 import { validBackupPhrase, encryptBackup, decryptBackup, downloadBackup } from "./backup.js?v=1.18.8";
 export function adminEditRules(row, close, today) {
   const changed = close !== row.close_date;
@@ -68,6 +69,7 @@ function card(title,detail) {
   return item;
 }
 const columns = {
+  feedback:["Fecha","Origen","Sorteo","Reacción","Comentario"],
   users:["Acciones","ID","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
   support:["Acciones","ID de soporte","Asunto","Estado","Fecha","Solicitante"],
   audit:["ID de auditoría","Acción","Fecha","Usuario"],
@@ -227,8 +229,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     get(page+"-prev").disabled = get(page+"-next").disabled = true;
     try {
       const loadsPolicy = page === "admin" && ["security","backup"].includes(view);
+      const adminFeedback = page === "admin" && view === "feedback";
       const {rows,has_more} = loadsPolicy
         ? {rows:[await rpc("password_policy")],has_more:false}
+        : adminFeedback ? await rpc("feedback_admin_page",{p_offset:offset})
         : await rpc("panel_page",{p_view:page === "support" ? "my_support" : view,p_offset:offset});
       const states = page === "admin" && view === "users" && rows.length
         ? await rpc("admin_account_states",{p_users:rows.map(row => row.id)}) : {};
@@ -429,6 +433,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
 
   function render(page,view,row,openTicket) {
     if (page === "support") return conversation(page,row,openTicket);
+    if (view === "feedback") return {
+      cells:[stamp(row.created_at),row.source === "draw" ? "Sorteo" : "Perfil",
+        row.title || "—",reactions[row.rating - 1],row.comment || "—"]
+    };
     if (view === "support") return {
       cells:[build("code",row.id),row.subject,statuses[row.status],stamp(row.created_at),actorBadge(row.author || "Cuenta eliminada",row.author_avatar)],
       controls:[conversation(page,row,openTicket)],

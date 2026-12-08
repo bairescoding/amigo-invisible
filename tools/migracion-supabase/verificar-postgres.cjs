@@ -97,12 +97,71 @@ async function seedAccounts(db, ids, installSql = schema) {
   await verifyBootstrap(db, ids[2]);
 }
 
+async function verifyFeedback(db) {
+  await db.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date)
+    values ($1,$2,'Feedback de prueba',current_date+10,current_date-1)`, [event,newOwner]);
+  await db.query(`insert into amigo.members (event_id,id,full_name,phone,email)
+    values ($1,$2,'Persona Dos','12345678','google@example.test')`, [event,second]);
+  const next = () => scalar(db,"select public.amigo_feedback_next()");
+  const page = offset => scalar(db,"select public.amigo_feedback_admin_page($1)",[offset]);
+  const answer = (response,draw) => db.query(
+    "select public.amigo_feedback_submit($1,$2,4::smallint,null)",[response,draw]);
+
+  await login(db,newOwner);
+  assert.equal(await next(),null);
+  await db.exec('reset role');
+  await db.query('update amigo.events set drawn_at=now() where id=$1',[event]);
+
+  await login(db,newAdmin);
+  assert.equal(await next(),null);
+  assert.deepEqual(await page(0),{rows:[],has_more:false});
+
+  await login(db,newOwner);
+  const draw = await next();
+  assert.equal(draw.title,'Feedback de prueba');
+  assert.equal(await next(),null);
+  await answer(id(400),draw.id);
+  await answer(id(401),draw.id);
+  await assert.rejects(page(0),/reservado/);
+
+  await login(db,newGoogle);
+  assert.deepEqual(await next(),draw);
+  assert.equal(await next(),null);
+  await db.query('select public.amigo_feedback_opt_out()');
+  await db.exec('reset role');
+  await db.query("update amigo.events set drawn_at=drawn_at+interval '1 second' where id=$1",[event]);
+
+  await login(db,newGoogle);
+  assert.equal(await next(),null);
+  await answer(id(402),null);
+
+  await login(db,newOwner);
+  const redraw = await next();
+  assert.notEqual(redraw.id,draw.id);
+  for (let i = 403; i < 424; i++) await answer(id(i),null);
+  await db.exec('reset role');
+
+  await login(db,newAdmin);
+  const firstPage = await page(0);
+  const lastPage = await page(20);
+  assert.equal(firstPage.rows.length,20);
+  assert.equal(firstPage.has_more,true);
+  assert.equal(lastPage.rows.length,3);
+  assert.equal(lastPage.has_more,false);
+  assert.equal(lastPage.rows.filter(row => row.source === 'draw' && row.comment === null).length,1);
+  await db.exec('reset role');
+  await db.query('delete from amigo.feedback_responses');
+  await db.query('delete from amigo.feedback_preferences');
+  await db.query('delete from amigo.events where id=$1',[event]);
+}
+
 async function run() {
   const source = new PGlite({extensions: {pgcrypto}});
   const destination = new PGlite({extensions: {pgcrypto}});
   try {
     await seedAccounts(source, [owner, google, admin], baseline);
     await seedAccounts(destination, [newOwner, newGoogle, newAdmin]);
+    await verifyFeedback(destination);
     await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at)
       values ($1,$2,'Sorteo de prueba', current_date+10,current_date-1,now())`, [event, owner]);
     await source.query(`insert into amigo.members (event_id,id,full_name,phone,email,recipient)

@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.17
+
+- Agrega una invitación de feedback por cuenta y por cada ejecución de un sorteo, con cuatro reacciones, comentario opcional y opción para desactivar las invitaciones automáticas.
+- Permite enviar opiniones desde el perfil y consultarlas en Administración.
+
 ## v1.18.16
 
 - Usa JPG como alternativa para avatares cuando WebP no está disponible o supera el límite después de la compresión.

@@ -1,5 +1,6 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.18.15";
+import { setupSupport } from "./support.js?v=1.18.17";
+import { setupOpinion } from "./opinion.js?v=1.18.17";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -303,6 +304,8 @@ try {
     if (error) throw error;
     return data;
   };
+
+  const opinion = setupOpinion({rpc,getUser:() => currentUser,notify:feedback,errorText});
 
   const calendarFormat = new Intl.DateTimeFormat("es-AR", {month:"long", year:"numeric", timeZone:"UTC"});
   function calendarMonthLabel(month) {
@@ -917,6 +920,7 @@ try {
       el("participants").hidden = true;
       eventFromList = true;
       loadEvent().catch(problem => feedback(errorText(problem),"error"));
+      void opinion.check();
     });
 
     const share = document.createElement("button");
@@ -1178,6 +1182,7 @@ try {
       resetRedraw();
       await Promise.all([loadEvent(),loadMine()]);
       feedback("Sorteo realizado de nuevo.","success");
+      void opinion.check();
     });
   });
 
@@ -1187,6 +1192,7 @@ try {
       await rpc("draw",{p_event:current});
       await loadEvent();
       feedback("Sorteo realizado.","success");
+      void opinion.check();
     });
   });
   function openDrawEmail(event,id,button) {
@@ -1434,6 +1440,7 @@ try {
       adminAllowed = false;
       el("admin-link").hidden = true;
       supportUI.reset();
+      opinion.reset();
       accountMenu.open = false;
       draftPeople.length = 0;
       draftEditor.reset();
@@ -1610,6 +1617,7 @@ try {
     // Supabase determina los estados según la fecha de Argentina.
     if (!changingPage) loadMine().catch(() => {});
     if (current) loadEvent().catch(() => {});
+    void opinion.check();
   }
   setInterval(refreshVisibleDraws,30000);
   document.addEventListener("visibilitychange",refreshVisibleDraws);

@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#eaf8f4">
 <link rel="icon" href="./assets/story/gift.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles/opinion.css?v=1.18.17">
 </head>
 <body>
 <header class="site-header">
@@ -73,6 +74,7 @@
 <button type="button" id="avatar-remove" class="secondary">Quitar avatar</button>
 </div>
 </form>
+<div class="profile-actions"><button type="button" id="open-opinion" class="secondary" aria-haspopup="dialog"><span class="ui-icon" aria-hidden="true">♡</span>Compartinos tu opinión</button></div>
 <details id="account-delete">
 <summary><span class="ui-icon icon-remove" aria-hidden="true">−</span>Eliminar cuenta</summary>
 <p>Se eliminarán tu perfil y los sorteos que organizaste. Se quitarán tus inscripciones pendientes y se anonimizará tu participación en sorteos ya hechos.</p>
@@ -80,6 +82,23 @@
 <input id="delete-confirm" autocomplete="off">
 <div class="profile-actions"><button type="button" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
 </details>
+</dialog>
+<dialog id="opinion-dialog" aria-labelledby="opinion-title">
+<div class="dialog-heading"><h2 id="opinion-title">Compartinos tu opinión</h2><button type="button" id="close-opinion" class="secondary" aria-label="Cerrar opinión" autofocus>×</button></div>
+<form id="opinion-form" class="nested">
+<p id="opinion-context"></p>
+<fieldset class="opinion-reactions">
+<legend>¿Cómo fue tu experiencia?</legend>
+<label><input type="radio" name="rating" value="1" required aria-label="Mala"><span aria-hidden="true">😞</span></label>
+<label><input type="radio" name="rating" value="2" aria-label="Regular"><span aria-hidden="true">😐</span></label>
+<label><input type="radio" name="rating" value="3" aria-label="Buena"><span aria-hidden="true">🙂</span></label>
+<label><input type="radio" name="rating" value="4" aria-label="Excelente"><span aria-hidden="true">😍</span></label>
+</fieldset>
+<label for="opinion-comment">¿Qué podemos mejorar? (opcional)</label>
+<textarea id="opinion-comment" rows="3" maxlength="1000"></textarea>
+<p id="opinion-status" role="status"></p>
+<div class="profile-actions"><button id="opinion-send" disabled>Enviar opinión</button><button type="button" class="secondary" id="opinion-opt-out">No volver a mostrar</button></div>
+</form>
 </dialog>
 <dialog id="login-dialog" aria-labelledby="login-title">
 <div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
@@ -308,6 +327,7 @@
 <section id="admin-dashboard" hidden aria-labelledby="admin-dashboard-title">
 <h2 id="admin-dashboard-title" tabindex="-1">Administración</h2>
 <div class="admin-options">
+<button type="button" class="secondary" data-admin-view="feedback" aria-haspopup="dialog">Opiniones</button>
 <button type="button" class="secondary" data-admin-view="support" aria-haspopup="dialog">Pedidos de soporte</button>
 <button type="button" class="secondary" data-admin-view="users" aria-haspopup="dialog">Usuarios registrados</button>
 <button type="button" class="secondary" data-admin-view="active" aria-haspopup="dialog">Sorteos vigentes</button>
@@ -336,16 +356,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.16">v1.18.16</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.17">v1.18.17</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.16</h2>
+<h2>v1.18.17</h2>
 <ul>
-<li>Guarda el avatar como JPG cuando el navegador no puede generar un WebP dentro del límite.</li>
+<li>Compartí tu opinión con un emoji después de cada sorteo o desde tu perfil.</li>
 </ul>
 </section>
 </dialog>
@@ -385,6 +405,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.16"></script>
+<script type="module" src="./scripts/app.js?v=1.18.17"></script>
 </body>
 </html>
