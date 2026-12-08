@@ -4,6 +4,15 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      supabase_mode:
+        description: Instalación automática (permisos completos) o validación de Edge Functions desplegadas por separado
+        type: choice
+        options: [manual_edges, automated]
+        default: manual_edges
+      edge_verified_sha:
+        description: SHA completo de main cuyas tres funciones verificó el operador (solo manual_edges)
+        type: string
+        default: ''
       adopt_baseline:
         description: Registrar la línea base v1.18.10 tras verificar la instalación manual existente
         type: boolean
@@ -71,6 +80,7 @@ jobs:
     name: Desplegar y verificar Supabase
     needs: package
     runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && (inputs.supabase_mode == 'automated' || inputs.edge_verified_sha == github.sha)
     environment: supabase
     permissions:
       contents: read
@@ -87,6 +97,7 @@ jobs:
           sha256sum --check SHA256SUMS
           test "$(cat commit.txt)" = "$GITHUB_SHA"
       - uses: supabase/setup-cli@v1
+        if: inputs.supabase_mode == 'automated'
         with:
           version: 3.5.0
       - uses: actions/configure-pages@v5
@@ -94,6 +105,8 @@ jobs:
       - name: Instalar y verificar Supabase
         working-directory: release
         env:
+          SUPABASE_DEPLOY_MODE: ${{ inputs.supabase_mode }}
+          EDGE_VERIFIED_SHA: ${{ inputs.edge_verified_sha }}
           ADOPT_BASELINE: ${{ inputs.adopt_baseline || false }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
