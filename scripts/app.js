@@ -1,5 +1,5 @@
 import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.18.11";
+import { setupSupport } from "./support.js?v=1.18.14";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -1281,20 +1281,37 @@ try {
   }
 
   async function avatarData(file) {
-    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 5*1024*1024) {
-      throw new Error("Elegí una imagen JPG, PNG o WebP de hasta 5 MB.");
+    if (file.size > 5*1024*1024) {
+      throw new Error("La foto supera los 5 MB. Elegí una más liviana o reducí su tamaño antes de subirla.");
     }
-    const image = await createImageBitmap(file);
+    if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
+      throw new Error("Para el avatar, elegí una foto JPG, PNG o WebP.");
+    }
+    if (typeof createImageBitmap !== "function") {
+      throw new Error("Este navegador no puede preparar el avatar. Abrí Amigo Invisible en un navegador actualizado.");
+    }
+    const image = await createImageBitmap(file).catch(() => {
+      throw new Error("No pudimos abrir la foto. Probá con otra imagen o guardala como JPG y volvé a subirla.");
+    });
     try {
       const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 144;
       const edge = Math.min(image.width,image.height);
-      canvas.getContext("2d").drawImage(image,(image.width-edge)/2,(image.height-edge)/2,edge,edge,0,0,144,144);
-      const data = canvas.toDataURL("image/webp",.75);
-      if (!data.startsWith("data:image/webp;base64,") || data.length > 45000) {
-        throw new Error("No pudimos preparar el avatar. Probá con otra imagen.");
+      const left = (image.width-edge)/2;
+      const top = (image.height-edge)/2;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Este navegador no pudo preparar la foto del avatar.");
+      for (const size of [144,120,96]) {
+        canvas.width = canvas.height = size;
+        context.drawImage(image,left,top,edge,edge,0,0,size,size);
+        for (const quality of [.75,.6,.45]) {
+          const data = canvas.toDataURL("image/webp",quality);
+          if (!data.startsWith("data:image/webp;base64,")) {
+            throw new Error("Este navegador no pudo convertir la foto a WebP. Abrí Amigo Invisible en un navegador actualizado.");
+          }
+          if (data.length <= 45000) return data;
+        }
       }
-      return data;
+      throw new Error("La foto procesada sigue siendo demasiado pesada para el avatar. Probá con otra más liviana o recortala antes de subirla.");
     } finally { image.close(); }
   }
 

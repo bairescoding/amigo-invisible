@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.14
+
+- Reduce automáticamente la calidad y la resolución del avatar cuando hace falta y explica los errores de carga.
+- Permite adjuntar una captura a un pedido de soporte y descargarla desde la cuenta solicitante o Administración.
+
 ## v1.18.13
 
 - Instala Supabase desde GitHub Actions e inicializa el correo del administrador global cuando todavía no hay uno configurado.

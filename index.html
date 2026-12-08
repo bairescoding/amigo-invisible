@@ -296,6 +296,9 @@
 <div class="profile-actions" id="support-draw-pages" hidden><button type="button" class="secondary" id="support-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="support-draw-next">Sorteos siguientes</button></div>
 <label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required>
 <label for="support-message">Contanos qué necesitás</label><textarea id="support-message" rows="4" maxlength="2000" required></textarea>
+<label for="support-attachment">Captura del error (opcional)</label>
+<input type="file" id="support-attachment" accept="image/jpeg,image/png,image/webp" aria-describedby="support-attachment-help">
+<small id="support-attachment-help">JPG, PNG o WebP de hasta 1 MB. Revisá que la captura no muestre datos sensibles.</small>
 <div class="profile-actions"><button>Enviar pedido</button></div>
 </form>
 <h3>Mis pedidos</h3>
@@ -333,15 +336,15 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.13">v1.18.13</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.14">v1.18.14</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.13</h2>
-<ul><li>Automatiza la instalación en un proyecto Supabase nuevo y conserva el administrador y los datos de las instalaciones existentes.</li><li>GitHub Pages publica el sitio después de verificar las migraciones, las Edge Functions y los controles de acceso de la API.</li></ul>
+<h2>v1.18.14</h2>
+<ul><li>Podés adjuntar una captura al enviar un pedido de soporte. Vos y administración pueden descargarla desde el pedido.</li><li>Comprime automáticamente el avatar si queda pesado y muestra cómo resolver los errores de carga.</li></ul>
 </section>
 </dialog>
 <script type="module">
@@ -380,6 +383,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.11"></script>
+<script type="module" src="./scripts/app.js?v=1.18.14"></script>
 </body>
 </html>
