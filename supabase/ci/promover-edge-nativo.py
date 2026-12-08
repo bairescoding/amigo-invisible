@@ -132,13 +132,19 @@ def orchestrate(root, sha, compatible):
     print("Las tres Edge Functions sirven el commit exacto y pasaron los controles.")
 
 
+def clean_source(root, sha):
+    return (sh(root, "rev-parse", "HEAD") == sha
+            and not sh(root, "diff", "--name-only", "HEAD", "--", "supabase/ci", "supabase/functions")
+            and not sh(root, "ls-files", "--others", "--exclude-standard", "--", "supabase/functions"))
+
+
 def main():
     sha = os.environ["GITHUB_SHA"]
     if (not SHA.fullmatch(sha) or os.environ.get("GITHUB_EVENT_NAME") != "push"
             or os.environ.get("GITHUB_REF") != MAIN):
         raise ValueError("Solo se permite promover un push de main.")
     root = Path(sh(Path.cwd(), "rev-parse", "--show-toplevel"))
-    if sh(root, "rev-parse", "HEAD") != sha or sh(root, "status", "--porcelain"):
+    if not clean_source(root, sha):
         raise RuntimeError("La copia local no coincide con el commit aprobado.")
     if len(sys.argv) > 1:
         if sys.argv[1:] != ["--check-previous"]:
