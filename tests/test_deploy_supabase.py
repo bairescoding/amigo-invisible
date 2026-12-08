@@ -141,7 +141,11 @@ class DeploymentTest(unittest.TestCase):
         self.assertNotIn("continue-on-error:", supabase)
         self.assertNotIn("SUPABASE_DEPLOY_EDGE_FUNCTIONS", supabase)
         self.assertIn("run: python3", supabase)
-        self.assertIn("needs: [package, supabase]", pages)
+        self.assertIn("needs: [package, supabase, native_edge]", pages)
+        self.assertIn("needs.supabase.result == 'success'", pages)
+        self.assertIn("needs.native_edge.result == 'success'", pages)
+        self.assertIn("Confirmar que terminó la promoción Edge anterior", supabase)
+        self.assertIn("Confirmar que main sigue en el mismo commit", pages)
         self.assertNotIn("always()", pages)
 
 
