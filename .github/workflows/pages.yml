@@ -99,7 +99,7 @@ jobs:
           test "$(cat commit.txt)" = "$GITHUB_SHA"
       - name: Comparar Edge Functions con el backend verificado
         id: edges
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && vars.AMIGO_NATIVE_EDGE_ENABLED != 'true'
         working-directory: release
         env:
           VERIFIED_EDGE_COMMIT: "00caa4d2e394a8e050e49ef0d2b4a28d02ec256f"
@@ -122,10 +122,17 @@ jobs:
           version: 3.5.0
       - uses: actions/configure-pages@v5
         id: pages-config
+      - name: Confirmar que terminó la promoción Edge anterior
+        if: github.event_name == 'push' && vars.AMIGO_NATIVE_EDGE_ENABLED == 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          PAGES_ORIGIN: ${{ steps.pages-config.outputs.origin }}
+        run: python3 supabase/ci/promover-edge-nativo.py --check-previous
       - name: Instalar y verificar Supabase
         working-directory: release
         env:
-          SUPABASE_DEPLOY_MODE: ${{ inputs.supabase_mode || 'manual_edges' }}
+          SUPABASE_DEPLOY_MODE: ${{ (github.event_name == 'push' && vars.AMIGO_NATIVE_EDGE_ENABLED == 'true' && 'native_migrations') || inputs.supabase_mode || 'manual_edges' }}
           EDGE_VERIFIED_SHA: ${{ steps.edges.outputs.verified_sha || inputs.edge_verified_sha }}
           EDGE_AUTOMATIC_VERIFIED_SHA: ${{ steps.edges.outputs.verified_sha }}
           ADOPT_BASELINE: ${{ inputs.adopt_baseline || false }}
@@ -136,9 +143,33 @@ jobs:
           PAGES_ORIGIN: ${{ steps.pages-config.outputs.origin }}
         run: python3 "$GITHUB_WORKSPACE/supabase/ci/desplegar-api.py"
 
+  native_edge:
+    name: Promover y comprobar el paquete Edge
+    if: github.event_name == 'push' && vars.AMIGO_NATIVE_EDGE_ENABLED == 'true'
+    needs: [package, supabase]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        id: pages-config
+      - name: Promover paquete serializado y esperar su marcador
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          PAGES_ORIGIN: ${{ steps.pages-config.outputs.origin }}
+        run: python3 supabase/ci/promover-edge-nativo.py
+
   pages:
     name: Publicar el sitio
-    needs: [package, supabase]
+    needs: [package, supabase, native_edge]
+    if: >-
+      ${{ !cancelled() && needs.package.result == 'success' && needs.supabase.result == 'success' &&
+      (needs.native_edge.result == 'success' || (needs.native_edge.result == 'skipped' &&
+      (github.event_name == 'workflow_dispatch' || vars.AMIGO_NATIVE_EDGE_ENABLED != 'true'))) }}
     permissions:
       contents: read
       pages: write
@@ -199,6 +230,8 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: _site
+      - name: Confirmar que main sigue en el mismo commit
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
       - uses: actions/deploy-pages@v4
         id: deployment
         with:

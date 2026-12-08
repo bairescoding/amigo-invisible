@@ -1,0 +1,32 @@
+name: Validar paquete Edge de integración
+on:
+  push:
+    branches: [test/supabase-integracion-nativa]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pruebas de app y despliegue
+        run: |
+          node --test tests/*.test.cjs
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Generar paquete real y validar el marcador
+        run: |
+          python3 supabase/ci/empaquetar-edge-nativo.py "$RUNNER_TEMP/edge"
+          test ! -e "$RUNNER_TEMP/edge/supabase/migrations"
+          test ! -e "$RUNNER_TEMP/edge/supabase/seed.sql"
+          for fn in registrar-usuario compactar-base restablecer-contrasena; do
+            grep -F "\"X-Amigo-Edge-Release\": \"$GITHUB_SHA\"" "$RUNNER_TEMP/edge/supabase/functions/$fn/index.ts"
+          done
+      - name: Verificar migraciones en PostgreSQL efímero
+        run: |
+          npm install --prefix "$RUNNER_TEMP/amigo-tests" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.2
+          NODE_PATH="$RUNNER_TEMP/amigo-tests/node_modules" node tools/migracion-supabase/verificar-postgres.cjs

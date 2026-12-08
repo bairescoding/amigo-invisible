@@ -269,6 +269,20 @@ def deploy_with_manual_edges(env):
     verify_public_api()
 
 
+def apply_native_migrations(env):
+    if env.get("GITHUB_EVENT_NAME") != "push" or env.get("GITHUB_REF") != "refs/heads/main":
+        raise SystemExit("La promoción nativa exige un push a main.")
+    state = read_state()
+    if state.get("existing") is not True or state.get("admin_config") is not True or not admin_matches():
+        raise SystemExit("La promoción nativa requiere un destino inicializado y verificado.")
+    status, _, settings = request_site("/auth/v1/settings")
+    if (status != 200 or settings.get("mailer_autoconfirm") is not False
+            or not settings.get("external", {}).get("email")):
+        raise SystemExit("No se confirmó la configuración de Auth del destino.")
+    apply_migrations()
+    verify_permissions()
+
+
 def configure(env):
     global project, token, email, key, url, origin
     token = env.get("SUPABASE_ACCESS_TOKEN", "").strip()
@@ -303,6 +317,8 @@ if __name__ == "__main__":
     mode = os.environ.get("SUPABASE_DEPLOY_MODE", "automated")
     if mode == "manual_edges":
         deploy_with_manual_edges(os.environ)
+    elif mode == "native_migrations":
+        apply_native_migrations(os.environ)
     elif mode == "automated":
         deploy()
     else:

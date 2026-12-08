@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## v1.18.15
+
+- Coordina la publicación de `main` con las migraciones y el despliegue nativo de Edge Functions.
+- Confirma el commit alojado en las tres funciones antes de publicar GitHub Pages.
+- Documenta activación, diagnóstico y reversión sin agregar proyectos ni reemplazar el token de migraciones.
+
 ## v1.18.14
 
 - Reduce automáticamente la calidad y la resolución del avatar cuando hace falta y explica los errores de carga.

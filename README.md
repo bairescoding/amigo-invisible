@@ -8,7 +8,7 @@ Necesitás permiso para administrar el fork en GitHub, habilitar Actions y GitHu
 
 ### 1. Crear el fork y el proyecto Supabase
 
-1. Hacé un fork y habilitá **Actions** en ese repositorio. La rama de despliegue es `main`.
+1. Hacé un fork y habilitá **Actions** en ese repositorio. La rama fuente es `main`; la integración nativa lee solo la rama técnica `deploy/supabase-edge`.
 2. En **Settings → Pages → Build and deployment → Source**, elegí **GitHub Actions**. La URL habitual es `https://TU-CUENTA.github.io/TU-REPOSITORIO/`. Si usás un dominio propio, configurá el dominio y HTTPS en Pages primero.
 3. Creá un proyecto independiente en Supabase, con **Data API** habilitada y el esquema `public` expuesto. La instalación inicial usa un proyecto sin objetos ni historial de Amigo Invisible.
 
@@ -29,7 +29,7 @@ En **Settings → Secrets and variables → Actions**, cargá los valores corres
 | Variable | `SUPABASE_URL` | URL base `https://TU-PROYECTO.supabase.co` |
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Clave publicable del mismo proyecto, con prefijo `sb_publishable_` |
 | Secreto recomendado, o variable | `GLOBAL_ADMIN_EMAIL` | Correo confirmado que usará el administrador. Si existen ambos, prevalece el secreto |
-| Secreto | `SUPABASE_ACCESS_TOKEN` | Token de Management API con acceso al destino, a consultas SQL, a lectura y escritura de migraciones, y a lectura y despliegue de Edge Functions y sus secretos |
+| Secreto | `SUPABASE_ACCESS_TOKEN` | Token de Management API con acceso limitado al proyecto, a consultas y migraciones; solo el modo de instalación `automated` requiere además permisos de proyecto y Edge Functions |
 
 Podés guardar los secretos en el entorno `supabase` y usar sus reglas de aprobación para controlar cuándo se despliega. Los jobs de publicación solo copian la URL y la clave publicable al sitio. Verificá el alcance del token según cómo lo hayas emitido. [Supabase Management API](https://supabase.com/docs/reference/api/introduction).
 
@@ -37,11 +37,20 @@ El workflow obtiene el origen HTTPS de Pages y agrega `AMIGO_SITE_ORIGIN` a los 
 
 ### 4. Ejecutar el despliegue
 
-En **Actions → Publicar en GitHub Pages**, ejecutá el workflow desde `main` con `adopt_baseline` desactivado. El workflow ejecuta pruebas, genera un artefacto con el esquema, las migraciones y las Edge Functions, y verifica su hash y su commit antes de usarlo. Después valida el proyecto y la configuración, aplica las migraciones pendientes, reserva el correo del administrador y despliega y verifica las tres funciones requeridas. GitHub Pages publica solo si todo lo anterior termina correctamente.
+En **Actions → Publicar en GitHub Pages**, para un proyecto vacío ejecutá el workflow desde `main` con `supabase_mode=automated` y `adopt_baseline` desactivado. El workflow ejecuta pruebas, genera un artefacto con el esquema, las migraciones y las Edge Functions, y verifica su hash y su commit antes de usarlo. Después valida el proyecto y la configuración, aplica las migraciones pendientes, reserva el correo del administrador y despliega y verifica las tres funciones requeridas. GitHub Pages publica solo si todo lo anterior termina correctamente.
 
 La reserva del correo no crea cuentas ni credenciales. Una sesión obtiene el rol solo si Supabase Auth identifica al usuario con ese correo confirmado. Si el correo ya está configurado, el workflow lo conserva. Si encuentra otro correo, se detiene antes de aplicar migraciones.
 
 **Primera ejecución con una instalación manual existente.** Si tiene todos los cambios hasta v1.18.10 y el historial remoto está vacío, ejecutá el workflow con `adopt_baseline` activado. El workflow comprueba los objetos requeridos y registra la línea base sin ejecutar nuevamente su SQL. En las próximas ejecuciones, dejá esa opción desactivada. Para otro historial o una instalación parcial, revisá el esquema y el historial antes de continuar.
+
+### Actualización de BairesCoding desde main: Edge nativo (v1.18.15)
+
+1. GitHub Actions prueba el commit y verifica el artefacto. El token existente `SUPABASE_ACCESS_TOKEN` queda limitado al proyecto para verificar la base y aplicar las migraciones pendientes; no se reemplaza ni se configura otro token.
+2. Con la variable del repositorio `AMIGO_NATIVE_EDGE_ENABLED=true`, cada push a `main` espera que termine la entrega anterior y promueve un paquete que contiene solo Edge Functions y configuración JWT a `deploy/supabase-edge`. La integración oficial de Supabase, autorizada solo para este repositorio, usa la carpeta `edge-release` y esa rama como origen. Las vistas previas quedan desactivadas. No hay migraciones, semillas ni cambios de configuración de base en ese paquete.
+3. Antes de publicar, Pages exige que migraciones y Edge terminen bien. El flujo verifica el marcador `X-Amigo-Edge-Release` de las tres funciones para el mismo commit, su origen permitido, el rechazo sin autorización y que `main` no haya avanzado.
+4. Si falta un marcador, no se publica Pages ni se adelanta otro paquete. Para diagnosticar, revisá **Actions → Publicar en GitHub Pages** y **Supabase → Branches → View Logs**. Para volver al circuito anterior, desactivá la variable y el despliegue de la integración después de comprobar que no quede una entrega en curso. Esto no revierte migraciones aplicadas. No borrar `deploy/supabase-edge`: es operativa.
+
+Antes de habilitar el modo nativo en otro fork, verificar el destino, el paquete inicial y el origen `AMIGO_SITE_ORIGIN`. [Guía de activación y reversión](supabase/ci/ENSAYO-INTEGRACION-NATIVA.md).
 
 **Actualizaciones.** Cada push a `main` puede iniciar el mismo flujo. También podés ejecutarlo manualmente desde **Actions**. Los SQL históricos de la raíz de `supabase/` forman una línea base fija. Agregá los cambios futuros como `supabase/migrations/YYYYMMDDHHMMSS_descripcion.sql`, con una fecha UTC única posterior a `20261206220000`. Cada migración se identifica por su nombre y el hash de su contenido. Si una ejecución falla después de aplicar una migración, el siguiente intento verifica el historial y continúa con las pendientes.
 
