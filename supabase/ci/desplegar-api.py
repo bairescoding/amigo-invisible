@@ -247,8 +247,11 @@ def verify_api():
 def deploy_with_manual_edges(env):
     """Migrate only an initialized target; Edge deployment is an operator step."""
     sha = env.get("GITHUB_SHA", "")
-    if (env.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
-            or env.get("GITHUB_REF") != "refs/heads/main"
+    event = env.get("GITHUB_EVENT_NAME")
+    attested = event == "workflow_dispatch" or (
+        event == "push" and env.get("EDGE_AUTOMATIC_VERIFIED_SHA") == sha
+    )
+    if (not attested or env.get("GITHUB_REF") != "refs/heads/main"
             or not re.fullmatch(r"[0-9a-f]{40}", sha)
             or env.get("EDGE_VERIFIED_SHA", "").strip() != sha):
         raise SystemExit("Confirmá primero las Edge Functions del commit exacto de main.")
