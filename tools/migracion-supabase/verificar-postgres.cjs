@@ -186,6 +186,24 @@ async function run() {
     await destination.exec('reset role');
     assert.equal(Number(await scalar(destination, 'select count(*) from amigo.members')), 2);
     assert.equal(Number(await scalar(destination, 'select count(*) from amigo.support_replies')), 2);
+    const avatarMigration = fs.readFileSync(path.join(root,
+      'supabase/migrations/20261208142000_avatar_jpeg.sql'), 'utf8');
+    const webpAvatar = 'data:image/webp;base64,AAAA';
+    const jpegAvatar = 'data:image/jpeg;base64,AAAA';
+    const saveAvatar = `insert into public.amigo_profiles(user_id,display_name,avatar,contact_email)
+      values ($1,'Avatar de prueba',$2,'contacto@example.test')
+      on conflict (user_id) do update set avatar=excluded.avatar returning avatar`;
+    await source.exec('reset role');
+    assert.equal(await scalar(source, saveAvatar, [owner, webpAvatar]), webpAvatar);
+    await source.exec(avatarMigration);
+    assert.equal(await scalar(source, 'select avatar from public.amigo_profiles where user_id=$1', [owner]), webpAvatar);
+    for (const [db, user] of [[source, owner], [destination, newOwner]]) {
+      await login(db, user);
+      assert.equal(await scalar(db, saveAvatar, [user, jpegAvatar]), jpegAvatar);
+      await assert.rejects(scalar(db, saveAvatar, [user, screenshot]), /amigo_profiles_avatar_check/);
+      await assert.rejects(scalar(db, saveAvatar, [user, jpegAvatar + 'A'.repeat(45000)]), /amigo_profiles_avatar_check/);
+      await db.exec('reset role');
+    }
     console.log('Instalación, administrador y migración SQL verificados en dos bases PostgreSQL efímeras.');
   } finally {
     await Promise.all([source.close(), destination.close()]);

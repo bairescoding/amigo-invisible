@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.16
+
+- Usa JPG como alternativa para avatares cuando WebP no está disponible o supera el límite después de la compresión.
+- Mantiene el límite de 5 MB para el original y distingue los errores de conversión de los de tamaño.
+
 ## v1.18.15
 
 - Coordina la publicación de `main` con las migraciones y el despliegue nativo de Edge Functions.

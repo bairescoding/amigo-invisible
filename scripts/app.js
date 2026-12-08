@@ -1300,17 +1300,24 @@ try {
       const top = (image.height-edge)/2;
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Este navegador no pudo preparar la foto del avatar.");
-      for (const size of [144,120,96]) {
-        canvas.width = canvas.height = size;
-        context.drawImage(image,left,top,edge,edge,0,0,size,size);
-        for (const quality of [.75,.6,.45]) {
-          const data = canvas.toDataURL("image/webp",quality);
-          if (!data.startsWith("data:image/webp;base64,")) {
-            throw new Error("Este navegador no pudo convertir la foto a WebP. Abrí Amigo Invisible en un navegador actualizado.");
+      let encoded = false;
+      formats: for (const format of ["image/webp","image/jpeg"]) {
+        for (const size of [144,120,96]) {
+          canvas.width = canvas.height = size;
+          if (format === "image/jpeg") {
+            context.fillStyle = "#fff";
+            context.fillRect(0,0,size,size);
           }
-          if (data.length <= 45000) return data;
+          context.drawImage(image,left,top,edge,edge,0,0,size,size);
+          for (const quality of [.75,.6,.45]) {
+            const data = canvas.toDataURL(format,quality);
+            if (!data.startsWith("data:" + format + ";base64,")) continue formats;
+            encoded = true;
+            if (data.length <= 45000) return data;
+          }
         }
       }
+      if (!encoded) throw new Error("Este navegador no pudo convertir la foto a WebP ni a JPG.");
       throw new Error("La foto procesada sigue siendo demasiado pesada para el avatar. Probá con otra más liviana o recortala antes de subirla.");
     } finally { image.close(); }
   }
