@@ -12,6 +12,35 @@ const build = (tag,text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
+const screenshotExtensions = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+
+function readScreenshot(file) {
+  if (!Object.hasOwn(screenshotExtensions,file.type) || !file.size || file.size > 1024*1024) {
+    throw new Error("Adjuntá una captura JPG, PNG o WebP de hasta 1 MB.");
+  }
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reader.onabort = () => reject(new Error("No pudimos leer la captura adjunta."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function downloadScreenshot(data) {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(data);
+  if (!match) throw new Error("No pudimos descargar la captura adjunta.");
+  const [,type,encoded] = match;
+  const bytes = Uint8Array.from(atob(encoded),character => character.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes],{type}));
+  const link = build("a");
+  link.href = url;
+  link.download = "captura-soporte."+screenshotExtensions[type];
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
 const dateTime = new Intl.DateTimeFormat("es-AR",{
   dateStyle:"short",timeStyle:"short",timeZone:"America/Argentina/Buenos_Aires"
 });
@@ -282,6 +311,15 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     }
     detail.append(messages,centeredActions(more),form);
     detail.open = row.id === openTicket;
+    if (row.has_attachment) {
+      const attachment = build("button","Descargar captura");
+      attachment.type = "button";
+      attachment.className = "secondary";
+      attachment.addEventListener("click",() => action(attachment,async () => {
+        downloadScreenshot(await rpc("support_attachment",{p_id:row.id}));
+      }));
+      item.append(centeredActions(attachment));
+    }
     item.append(detail);
     return item;
   }
@@ -588,9 +626,16 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
   get("support-form").addEventListener("submit",event => {
     event.preventDefault();
     action(event.submitter,async () => {
-      await rpc("support_create",{
+      const file = get("support-attachment").files[0];
+      const params = {
         p_subject:get("support-subject").value,p_message:get("support-message").value,p_event:eventPicker.value || null
-      });
+      };
+      if (file) {
+        params.p_attachment = await readScreenshot(file);
+        await rpc("support_create_with_attachment",params);
+      } else {
+        await rpc("support_create",params);
+      }
       get("support-form").reset();
       offsets.support = 0;
       await load("support");

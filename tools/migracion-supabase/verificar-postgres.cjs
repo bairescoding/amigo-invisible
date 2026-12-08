@@ -9,7 +9,11 @@ const {pgcrypto} = require('@electric-sql/pglite/contrib/pgcrypto');
 const {prepare} = require('./preparar.cjs');
 
 const root = path.resolve(__dirname, '../..');
-const schema = execFileSync(process.execPath, [path.join(root, 'supabase/instalar.cjs')], {encoding: 'utf8'});
+const installer = path.join(root, 'supabase/instalar.cjs');
+const schema = execFileSync(process.execPath, [installer], {encoding: 'utf8'});
+const baseline = execFileSync(process.execPath, [installer, '--baseline'], {encoding: 'utf8'});
+const attachmentMigration = fs.readFileSync(path.join(root,
+  'supabase/migrations/20261208010500_adjuntos_soporte.sql'), 'utf8');
 const inventory = fs.readFileSync(path.join(__dirname, 'inventario.sql'), 'utf8');
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const owner = id(1);
@@ -23,6 +27,7 @@ const first = id(22);
 const second = id(23);
 const ticket = id(24);
 const deleted = id(25);
+const screenshot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5d0AAAAASUVORK5CYII=';
 
 // Reproduce el contrato SQL de Auth con identidades sintéticas. OAuth y GoTrue no intervienen.
 const authFixture = `
@@ -80,9 +85,9 @@ async function verifyBootstrap(db, adminId) {
   await db.exec('reset role');
 }
 
-async function seedAccounts(db, ids) {
+async function seedAccounts(db, ids, installSql = schema) {
   await db.exec(authFixture);
-  await db.exec(schema);
+  await db.exec(installSql);
   await db.query(`insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
     values ($1,'local@amigo-invisible.invalid',now(),'{"amigo_auth":"username"}','{"amigo_signup_email":"contacto@example.test"}'),
            ($2,'google@example.test',now(),'{}','{}'),
@@ -96,7 +101,7 @@ async function run() {
   const source = new PGlite({extensions: {pgcrypto}});
   const destination = new PGlite({extensions: {pgcrypto}});
   try {
-    await seedAccounts(source, [owner, google, admin]);
+    await seedAccounts(source, [owner, google, admin], baseline);
     await seedAccounts(destination, [newOwner, newGoogle, newAdmin]);
     await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at)
       values ($1,$2,'Sorteo de prueba', current_date+10,current_date-1,now())`, [event, owner]);
@@ -110,6 +115,31 @@ async function run() {
     await source.query("insert into amigo.audit(actor,action,target) values ($1,'amigo_profiles.update',$2)",
       [deleted, owner]);
 
+    await source.exec(attachmentMigration);
+    await login(source, google);
+    const createWithAttachment = 'select public.amigo_support_create_with_attachment($1,$2,null,$3)';
+    await assert.rejects(scalar(source, createWithAttachment,
+      ['Captura','Formato inválido','data:image/png;base64,SG9sYQ==']), /Adjuntá una captura/);
+    await assert.rejects(scalar(source, createWithAttachment,
+      ['Captura','Tamaño inválido','data:image/png;base64,'+'A'.repeat(1398132)]), /hasta 1 MB/);
+    const screenshotTicket = await scalar(source, createWithAttachment, ['Captura','Imagen adjunta',screenshot]);
+    const getAttachment = 'select public.amigo_support_attachment($1)';
+    assert.equal(await scalar(source, getAttachment, [screenshotTicket]), screenshot);
+    assert.equal(await scalar(source, getAttachment, [ticket]), null);
+    const ownTickets = await scalar(source, 'select public.amigo_support_mine()');
+    assert.equal(ownTickets.length, 2);
+    assert.equal(ownTickets.find(row => row.id === screenshotTicket).has_attachment, true);
+    assert.equal(ownTickets.find(row => row.id === ticket).has_attachment, false);
+    assert.ok(ownTickets.every(row => !Object.hasOwn(row, 'attachment')));
+    await login(source, owner);
+    assert.equal(await scalar(source, getAttachment, [screenshotTicket]), null);
+    await login(source, admin);
+    assert.equal(await scalar(source, getAttachment, [screenshotTicket]), screenshot);
+    const supportRows = await scalar(source, "select public.amigo_admin_data('support')");
+    assert.equal(supportRows.find(row => row.id === screenshotTicket).has_attachment, true);
+    assert.ok(supportRows.every(row => !Object.hasOwn(row, 'attachment')));
+
+    await source.exec("reset role");
     const projectA = 'a'.repeat(20);
     const projectB = 'b'.repeat(20);
     const from = await scalar(source, inventory.replace(":'project_ref'", '$1::text'), [projectA]);
@@ -131,7 +161,8 @@ async function run() {
     await destination.exec('reset role');
     assert.equal(await scalar(destination, 'select owner_id from amigo.events'), newOwner);
     assert.equal(await scalar(destination, 'select recipient from amigo.members where id=$1', [first]), second);
-    assert.equal(await scalar(destination, 'select user_id from amigo.support_requests'), newGoogle);
+    assert.equal(await scalar(destination, 'select user_id from amigo.support_requests where id=$1', [ticket]), newGoogle);
+    assert.equal(await scalar(destination, getAttachment, [screenshotTicket]), screenshot);
     assert.equal(await scalar(destination, 'select ticket_id from amigo.support_replies'), ticket);
     assert.equal(await scalar(destination, 'select user_id from public.amigo_email_claims where email=$1',
       ['contacto@example.test']), newOwner);
