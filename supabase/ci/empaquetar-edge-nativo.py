@@ -34,6 +34,15 @@ def package(source, destination, sha):
     for slug, enabled in JWT.items():
         lines += [f"[functions.{slug}]", f"verify_jwt = {str(enabled).lower()}", ""]
     (target / "config.toml").write_text("\n".join(lines), encoding="utf-8")
+    stamp = '"X-Amigo-Edge-Release": "' + sha + '",'
+    for slug in JWT:
+        entry = target / "functions" / slug / "index.ts"
+        code = entry.read_text(encoding="utf-8")
+        anchor = '"Cache-Control":"no-store",'
+        # Stamp each deployed handler, not a separate health endpoint.
+        if code.count(anchor) != 1 or "X-Amigo-Edge-Release" in code:
+            raise ValueError(f"Can't unambiguously stamp the response headers of {slug}")
+        entry.write_text(code.replace(anchor, anchor + "\n  " + stamp), encoding="utf-8")
     (destination / "edge-source.json").write_text(json.dumps({"source_sha": sha}) + "\n", encoding="utf-8")
 
 
