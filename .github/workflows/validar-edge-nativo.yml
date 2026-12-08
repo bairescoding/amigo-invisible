@@ -30,7 +30,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/amigo-tests/node_modules" node tools/migracion-supabase/verificar-postgres.cjs
   canary_from_actions:
     name: Probar un push de Actions al canario autorizado
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test/supabase-integracion-nativa' && github.event.head_commit.message == 'Prueba temporal: emitir marcador desde Actions'
+    if: >-
+      ${{ github.event_name == 'push' && github.ref == 'refs/heads/test/supabase-integracion-nativa' && github.event.head_commit.message == 'Prueba temporal: emitir marcador desde Actions' }}
     needs: ci
     permissions:
       contents: write
