@@ -1,0 +1,13 @@
+# Borrador de ensayo: integración nativa de Supabase con GitHub
+
+Producción queda en el flujo que funciona. Este PR no cambia su workflow, no conecta proyectos y no modifica datos.
+
+## Ensayo alojado
+
+1. Crear un proyecto **gratuito, vacío y descartable**, distinto de los dos activos. No asignar a GitHub acceso a otros repositorios. Conectar solo `bairescoding/amigo-invisible` desde el proyecto de ensayo; verificar que el alcance y la rama seleccionable no apunten a la producción actual. No habilitar todavía su despliegue de producción si la rama/working directory no se puede aislar.
+2. Preparar un directorio de ensayo aislado con el esquema generado por el artefacto, migraciones con identidad estable, usuarios ficticios y las tres Edge Functions más su configuración JWT. No copiar respaldos ni datos reales. El instalador actual crea una línea base y registra migraciones con nombres que incluyen el hash; **no asumir** que el integrador nativo compara el mismo identificador. Contrastar el historial nativo con el del instalador en una restauración de prueba. No reparar versiones ni reaplicar la línea base en producción. Elegir un único ejecutor de migraciones.
+3. Observar un despliegue exitoso y uno fallido del integrador nativo. Registrar el ID de la GitHub App, nombre real del check, commit, URL de detalles y si el destino aparece inequívocamente en la evidencia. Probar que una ejecución cancelada, desconocida o de otro entorno no satisfaga la barrera. Si el proveedor no publica evidencia con el destino en esa URL, no relajar la validación: buscar una fuente autenticada que sí lo vincule.
+4. El script candidato `esperar-check-nativo.py` solo lee GitHub. Para ejecutarlo usar permisos `contents: read` y `checks: read`, un `GITHUB_TOKEN` existente y configurar `SUPABASE_CHECK_APP_ID`, `SUPABASE_CHECK_NAME`, `SUPABASE_CHECK_HOST=supabase.com` y `SUPABASE_TARGET_REF` **a partir de la observación**. No es el control final: verificar en vivo las tres funciones y su identidad de paquete, probar un alta ficticia y comprobar que Pages espera ese mismo SHA. Comparar dos pushes consecutivos: un despliegue anterior no puede sobrescribir las funciones nuevas al terminar tarde. Si el proveedor no demuestra orden, serializar la promoción de backend y bloquear ante un estado inconcluso.
+5. Promover a producción únicamente con el ensayo positivo y un paso de reversión nivelado a la última versión exitosa. No ejecutar simultáneamente el integrador nativo y la aplicación de migraciones que hoy hace GitHub Actions.
+
+[Integración de GitHub en Supabase](https://supabase.com/docs/guides/deployment/branching/github-integration) · [API de checks por commit](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference)
