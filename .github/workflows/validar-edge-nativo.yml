@@ -54,3 +54,28 @@ jobs:
           git -c user.name="Amigo Invisible CI" -c user.email="amigo-ci@users.noreply.github.com" commit -m "Canario: marcador generado por GitHub Actions"
           git push origin HEAD:refs/heads/test/supabase-integracion-nativa
           git rev-parse HEAD
+  bootstrap_verification:
+    name: Verificar las tres funciones del paquete inicial
+    if: github.ref == 'refs/heads/test/supabase-integracion-nativa'
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirmar marcador, CORS y rechazo sin autorización
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          PAGES_ORIGIN: https://bairescoding.github.io
+        run: |
+          python3 - <<'PY'
+          import importlib.util, os
+          spec = importlib.util.spec_from_file_location('release', 'supabase/ci/promover-edge-nativo.py')
+          m = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          assert os.environ['SUPABASE_URL'].rstrip('/') == 'https://xasuhebuyuagespbqbky.supabase.co'
+          m.wait_for('3ba1fdcab398c6858aa5b22ab0619d1a1cd21038', m.probes(os.environ))
+          print('Paquete inicial y comportamiento confirmados en las tres funciones.')
+          PY
