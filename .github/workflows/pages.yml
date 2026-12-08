@@ -80,13 +80,14 @@ jobs:
     name: Desplegar y verificar Supabase
     needs: package
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' && (inputs.supabase_mode == 'automated' || inputs.edge_verified_sha == github.sha)
     environment: supabase
     permissions:
       contents: read
       pages: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v5
         with:
           artifact-ids: ${{ needs.package.outputs.artifact_id }}
@@ -96,6 +97,25 @@ jobs:
         run: |
           sha256sum --check SHA256SUMS
           test "$(cat commit.txt)" = "$GITHUB_SHA"
+      - name: Comparar Edge Functions con el backend verificado
+        id: edges
+        if: github.event_name == 'push'
+        working-directory: release
+        env:
+          VERIFIED_EDGE_COMMIT: "00caa4d2e394a8e050e49ef0d2b4a28d02ec256f"
+          VERIFIED_EDGE_CONFIG: "a42f32d7e04236d14ed147ccb7add3d190a67fb5348ad930db3b460fd90d4758"
+        run: |
+          verified_tree="$(git -C "$GITHUB_WORKSPACE" rev-parse "$VERIFIED_EDGE_COMMIT:supabase/functions")"
+          release_tree="$(git -C "$GITHUB_WORKSPACE" rev-parse "$GITHUB_SHA:supabase/functions")"
+          if [[ "$release_tree" != "$verified_tree" ]]; then
+            echo "::error::Cambiaron las Edge Functions: desplegá y verificá el nuevo paquete antes de publicar usando manual_edges."
+            exit 1
+          fi
+          if ! printf '%s  %s\n' "$VERIFIED_EDGE_CONFIG" supabase/config.toml | sha256sum --check --status; then
+            echo "::error::Cambió la configuración de las Edge Functions: verificá su despliegue antes de publicar."
+            exit 1
+          fi
+          echo "verified_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - uses: supabase/setup-cli@v1
         if: inputs.supabase_mode == 'automated'
         with:
@@ -105,8 +125,9 @@ jobs:
       - name: Instalar y verificar Supabase
         working-directory: release
         env:
-          SUPABASE_DEPLOY_MODE: ${{ inputs.supabase_mode }}
-          EDGE_VERIFIED_SHA: ${{ inputs.edge_verified_sha }}
+          SUPABASE_DEPLOY_MODE: ${{ inputs.supabase_mode || 'manual_edges' }}
+          EDGE_VERIFIED_SHA: ${{ steps.edges.outputs.verified_sha || inputs.edge_verified_sha }}
+          EDGE_AUTOMATIC_VERIFIED_SHA: ${{ steps.edges.outputs.verified_sha }}
           ADOPT_BASELINE: ${{ inputs.adopt_baseline || false }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
