@@ -33,3 +33,8 @@ Mientras `AMIGO_NATIVE_EDGE_ENABLED` esté ausente o sea distinto de `true`, la 
 4. Configurar `AMIGO_NATIVE_EDGE_ENABLED=true` solo después del ensayo positivo. En cada push, el flujo espera la revisión que la rama de entrega ya anunció antes de migrar o promover otra. Luego confirma que cada función alojada responde desde el commit exacto y que main sigue en ese commit antes de publicar Pages. Si hay timeout, el próximo push no promueve otro paquete hasta que se despeje el anterior. Ante un fallo de activación, desactivar la variable y el despliegue de la integración, verificar que no haya una ejecución remota en curso y conservar la última versión publicada.
 
 No borrar la rama del PR mientras falte una verificación. No borrar `deploy/supabase-edge` una vez activada: es una rama operativa, no sobrante.
+
+### Validación del candidato (8/12/2026)
+
+- El [ensayo 47975117641](https://github.com/bairescoding/amigo-invisible/actions/runs/47975117641) pasó las pruebas de la app, generación del paquete real y verificación en PostgreSQL efímero. El push se originó en Actions con `GITHUB_TOKEN`: Supabase lo consumió y el canario sirvió `native-ci-bot-37b052846b215ee015dd5efacdbe1200bfd2f6d5`. Se desactivó nuevamente el despliegue temporal.
+- La [rama operativa de entrega](https://github.com/bairescoding/amigo-invisible/tree/deploy/supabase-edge) contiene el paquete inicial de las tres funciones con marcador del último main estable, sin SQL. Todavía no se apuntó la integración de producción a esa rama. Conservar v1.18.14 hasta verificar las tres funciones reales, configurar la activación y comprobar un push a main de punta a punta.
