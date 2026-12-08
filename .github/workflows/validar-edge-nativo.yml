@@ -28,3 +28,28 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/amigo-tests" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.2
           NODE_PATH="$RUNNER_TEMP/amigo-tests/node_modules" node tools/migracion-supabase/verificar-postgres.cjs
+  canary_from_actions:
+    name: Probar un push de Actions al canario autorizado
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/supabase-integracion-nativa' && github.event.head_commit.message == 'Prueba temporal: emitir marcador desde Actions'
+    needs: ci
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar marcador inocuo únicamente en la rama de ensayo
+        run: |
+          test "$(git branch --show-current)" = test/supabase-integracion-nativa
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path("edge-canary/supabase/functions/amigo-ci-canary/index.ts")
+          text = p.read_text()
+          old = "native-edge-20261208-b"
+          assert text.count(old) == 1
+          p.write_text(text.replace(old, "native-ci-bot-" + os.environ["GITHUB_SHA"]))
+          PY
+          git add -- edge-canary/supabase/functions/amigo-ci-canary/index.ts
+          git -c user.name="Amigo Invisible CI" -c user.email="amigo-ci@users.noreply.github.com" commit -m "Canario: marcador generado por GitHub Actions"
+          git push origin HEAD:refs/heads/test/supabase-integracion-nativa
+          git rev-parse HEAD
