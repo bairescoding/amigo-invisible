@@ -236,3 +236,12 @@
 .temporary-password:not([hidden]) { display: block; margin-top: .65rem; overflow-wrap: anywhere; user-select: all; }
 
 .admin-audit-reference small { display: block; margin-top: .35rem; }
+
+#draw-exclusion-choice {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem;
+  border-radius: .65rem;
+  font: inherit;
+}

@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.29
+
+- Permite elegir en privado a quién evitar antes del sorteo. Cada inscripto puede excluir a una persona si hay al menos tres participantes. El servidor comprueba que exista una asignación completa.
+
 ## v1.18.28
 
 - El detalle del sorteo indica si hay una asignación personal sin enviar el nombre del destinatario. El nombre se consulta al revelar y la lista completa se habilita desde el día de la entrega en horario argentino.
