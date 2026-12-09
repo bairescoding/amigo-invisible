@@ -49,7 +49,7 @@ function fixture() {
     activeView:"#workspace", supportUI:{show:view=>views.push(view),events(){}},
     opinion:{check(){}}, drawNotifications:{refresh(){}},
     rpc(name,args) {
-      return new Promise(resolve=>calls.push({name,args,resolve}));
+      return new Promise((resolve,reject)=>calls.push({name,args,resolve,reject}));
     },
     drawCard: event => ({id:event.id,historical:event.historical}),
     closeReveal(){}, render(){},
@@ -171,6 +171,35 @@ test("una respuesta vieja no revierte el histórico ni pinta datos tras cerrar s
   take("list_page").resolve({rows:[{id:"dato-tardio",historical:true}],has_more:false});
   await flush();
   assert.equal(nodes.mine.children[0].id,"entrega");
+});
+
+test("un error tardío del listado se descarta al cerrar sesión",async ()=>{
+  const {ctx,take} = fixture();
+  const load = runInNewContext("loadMine",ctx);
+  const active = load();
+  take("list_page").reject({code:"42501"});
+  await assert.rejects(active,{code:"42501"});
+
+  const expired = load();
+  ctx.signedIn = false;
+  ctx.currentUser = null;
+  take("list_page").reject({code:"42501"});
+  await expired;
+});
+
+test("la sesión inactiva se comprueba antes de iniciar la carga de sorteos",()=>{
+  const calls = [];
+  const ctx = {
+    session:{user:{id:"A"}}, signedIn:false,
+    nextUser:"A", reportSession:null, currentUser:null, accountUser:null,
+    checkIdle() { calls.push("inactividad"); return false; },
+    hero:{}, scheduleRotation() {}, accountMenu:{},
+    showDrawView() { calls.push("carga"); },
+    el:()=>({})
+  };
+  const sessionSetup = between("    reportSession = session;","    if (signedIn && sessionStorage");
+  runInNewContext(`(() => {${sessionSetup}})()`,ctx);
+  assert.deepEqual(calls,["inactividad"]);
 });
 
 test("el calendario alinea las semanas de lunes a domingo y marca los hitos", () => {

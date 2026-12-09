@@ -1042,8 +1042,17 @@ try {
     if (!signedIn || !drawViews.includes(view)) return;
     const user = currentUser;
     const request = ++listRequest;
-    const {rows,has_more} = await rpc("list_page",{p_view:view,p_offset:offset});
-    if (request !== listRequest || currentUser !== user || !signedIn || activeView !== "#"+view) return;
+    const isCurrent = () => request === listRequest && currentUser === user &&
+      signedIn && activeView === "#" + view;
+    let page;
+    try {
+      page = await rpc("list_page",{p_view:view,p_offset:offset});
+    } catch (error) {
+      if (isCurrent()) throw error;
+      return;
+    }
+    if (!isCurrent()) return;
+    const {rows,has_more} = page;
     if (!rows.length && offset) return loadMine(0);
     drawOffset = offset;
     el(view+"-draw-pages").hidden = !offset && !has_more;
@@ -1624,12 +1633,12 @@ try {
     currentUser = nextUser;
     accountUser = session?.user ?? null;
     signedIn = Boolean(session);
+    if (signedIn && !checkIdle()) return;
     hero.hidden = signedIn;
     scheduleRotation();
     accountMenu.hidden = !signedIn;
     showDrawView();
     el("profile").hidden = !signedIn;
-    if (signedIn && !checkIdle()) return;
     if (signedIn && sessionStorage.getItem(pendingCreateKey) === "1") {
       sessionStorage.removeItem(pendingCreateKey);
       focusOnHash = "#create-panel";

@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.32
+
+- Comprueba la inactividad antes de solicitar sorteos y descarta los errores tardíos de listados que ya no corresponden a la sesión o vista activa.
+
 ## v1.18.31
 
 - Conserva los avisos de validación sin crear pedidos automáticos y agrega la operación y el código sanitizado a los reportes de permisos.
