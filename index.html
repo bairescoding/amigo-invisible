@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.18.28">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
-<link rel="stylesheet" href="./styles/event.css?v=1.18.11">
+<link rel="stylesheet" href="./styles/event.css?v=1.18.29">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
 <link rel="stylesheet" href="./styles/story.css?v=1.18.28">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -249,6 +249,23 @@
 </div>
 <div id="personal" hidden></div>
 <p id="enrollment"></p>
+<div id="draw-exclusion-actions" class="profile-actions" hidden>
+<button id="draw-exclusions" class="secondary" type="button" aria-expanded="false" aria-controls="draw-exclusion-form">Excluir participante</button>
+</div>
+<form id="draw-exclusion-form" class="nested" hidden>
+<p>Elegí a una persona que preferís que no te toque. Solo vos ves tu elección.</p>
+<label for="draw-exclusion-choice">Participante</label>
+<select id="draw-exclusion-choice"></select>
+<div class="profile-actions">
+<button id="draw-exclusion-prev" class="secondary" type="button" hidden>Anterior</button>
+<button id="draw-exclusion-next" class="secondary" type="button" hidden>Siguiente</button>
+</div>
+<div class="profile-actions">
+<button id="draw-exclusion-save" type="submit">Guardar</button>
+<button id="draw-exclusion-cancel" class="secondary" type="button">Cancelar</button>
+</div>
+</form>
+
 <details id="participants" hidden>
 <summary id="participants-title">Participantes</summary>
 <p id="participants-empty" hidden>Todavía no hay personas inscriptas.</p>
@@ -353,16 +370,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.28">v1.18.28</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.29">v1.18.29</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.28</h2>
+<h2>v1.18.29</h2>
 <ul>
-<li>El nombre de tu destinatario se consulta al tocar Revelar. La lista completa se habilita el día de la entrega.</li>
+<li>Elegí en privado a quién preferís evitar antes de que se haga el sorteo.</li>
 </ul>
 </section>
 </dialog>
@@ -406,6 +423,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.28"></script>
+<script type="module" src="./scripts/app.js?v=1.18.29"></script>
 </body>
 </html>

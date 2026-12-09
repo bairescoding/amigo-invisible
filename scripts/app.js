@@ -732,6 +732,9 @@ try {
     el("enrollment").textContent = (event.joined ? "Ya estás inscripto. " : "") +
       (event.open ? "Inscripción abierta" : "Inscripción cerrada") + " · " + count + " inscriptos";
     renderParticipants(event);
+    const canChooseExclusions = event.joined && !event.drawn && event.total >= 3;
+    el("draw-exclusion-actions").hidden = !canChooseExclusions;
+    if (!canChooseExclusions) closeExclusions();
     el("share").hidden = !event.owner || statuses.historical;
     const inviteCode = event.join_code ?? event.notice_code;
     el("invite-code-line").hidden = !inviteCode;
@@ -887,6 +890,7 @@ try {
   document.addEventListener("visibilitychange",() => { if (document.hidden) closeReveal(); });
 
   function dismissEvent() {
+    closeExclusions();
     closeReveal();
     if (!eventFromList) history.replaceState(null,"",new URL("#workspace",root));
     eventFromList = false;
@@ -968,6 +972,7 @@ try {
           click.shiftKey || click.altKey) return;
       click.preventDefault();
       closeReveal();
+      closeExclusions();
       feedback("");
       current = event.id;
       shown = null;
@@ -1210,6 +1215,84 @@ try {
       feedback("Inscripción confirmada.","success");
     });
   });
+  const exclusionForm = el("draw-exclusion-form");
+  const exclusionButton = el("draw-exclusions");
+  const exclusionChoice = el("draw-exclusion-choice");
+  const exclusionSave = el("draw-exclusion-save");
+  const exclusionPrevious = el("draw-exclusion-prev");
+  const exclusionNext = el("draw-exclusion-next");
+  const exclusionPageSize = 20;
+  let exclusionRequest = 0;
+  let exclusionOffset = 0;
+  let chosenExclusion = null;
+
+  function closeExclusions() {
+    exclusionRequest++;
+    exclusionForm.hidden = true;
+    exclusionButton.setAttribute("aria-expanded","false");
+    exclusionChoice.replaceChildren();
+    chosenExclusion = null;
+  }
+
+  exclusionChoice.addEventListener("change",() => {
+    chosenExclusion = exclusionChoice.value
+      ? {id:exclusionChoice.value,name:exclusionChoice.selectedOptions[0].textContent}
+      : null;
+  });
+
+  async function loadExclusionPage(offset, initial = false) {
+    const id = current;
+    const user = currentUser;
+    const request = ++exclusionRequest;
+    const page = await rpc("draw_exclusion_page",{p_event:id,p_offset:offset});
+    if (request !== exclusionRequest || current !== id || currentUser !== user || !eventDialog.open) return;
+    if (!page.available) {
+      closeExclusions();
+      await loadEvent();
+      return;
+    }
+    if (initial) chosenExclusion = page.selected;
+    exclusionOffset = offset;
+    const options = [...page.rows];
+    if (chosenExclusion && !options.some(person => person.id === chosenExclusion.id)) {
+      options.unshift(chosenExclusion);
+    }
+    exclusionChoice.replaceChildren(new Option("Sin exclusión",""),
+      ...options.map(person => new Option(person.name,person.id)));
+    exclusionChoice.value = chosenExclusion?.id ?? "";
+    exclusionPrevious.hidden = offset === 0;
+    exclusionNext.hidden = !page.has_more;
+    exclusionForm.hidden = false;
+    exclusionButton.setAttribute("aria-expanded","true");
+    exclusionChoice.focus();
+  }
+
+  exclusionButton.addEventListener("click",() => {
+    if (exclusionForm.hidden) action(exclusionButton,() => loadExclusionPage(0,true));
+    else closeExclusions();
+  });
+  exclusionPrevious.addEventListener("click",() =>
+    action(exclusionPrevious,() => loadExclusionPage(exclusionOffset-exclusionPageSize)));
+  exclusionNext.addEventListener("click",() =>
+    action(exclusionNext,() => loadExclusionPage(exclusionOffset+exclusionPageSize)));
+  el("draw-exclusion-cancel").addEventListener("click",() => {
+    closeExclusions();
+    exclusionButton.focus();
+  });
+  eventDialog.addEventListener("close",closeExclusions);
+  exclusionForm.addEventListener("submit",event => {
+    event.preventDefault();
+    const id = current;
+    const user = currentUser;
+    action(exclusionSave,async () => {
+      await rpc("save_draw_exclusion",{p_event:id,p_excluded:chosenExclusion?.id ?? null});
+      if (current !== id || currentUser !== user || exclusionForm.hidden) return;
+      closeExclusions();
+      exclusionButton.focus();
+      feedback("Preferencias guardadas.","success");
+    });
+  });
+
   function resetRedraw() {
     el("redraw-form").reset();
     el("redraw-form").hidden = true;
@@ -1480,6 +1563,7 @@ try {
     const nextUser = session?.user?.id ?? null;
     if (nextUser !== currentUser || !nextUser) {
       closeReveal();
+      closeExclusions();
       if (eventDialog.open) eventDialog.close();
       eventFromList = false;
       el("personal").textContent = "";
