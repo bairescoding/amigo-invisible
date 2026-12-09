@@ -1,0 +1,21 @@
+name: Proponer una mejora
+description: Sugerí una función o una mejora para Amigo Invisible.
+body:
+  - type: textarea
+    id: necesidad
+    attributes:
+      label: Qué querés resolver
+      description: Describí en qué situación aparece la necesidad.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Qué cambio proponés
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Ejemplos o contexto adicional
+      description: Usá datos ficticios en capturas y ejemplos.
