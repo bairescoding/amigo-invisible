@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.26
+
+- Agrega notificaciones de inscripción, sorteo y entrega de regalos con lecturas sincronizadas en Supabase.
+
 ## v1.18.25
 
 - Abre pedidos de soporte automáticamente cuando la aplicación muestra un error, con la pantalla y la versión. Excluye los problemas de conexión.

@@ -1,7 +1,8 @@
-import { createErrorReporter, isConnectionError, validationError } from "./error-support.js?v=1.18.25";
-import { createNotifier } from "./notifications.js?v=1.18.25";
-import { setupSupport } from "./support.js?v=1.18.25";
-import { setupOpinion } from "./opinion.js?v=1.18.25";
+import { createErrorReporter, isConnectionError, validationError } from "./error-support.js?v=1.18.26";
+import { createNotifier } from "./notifications.js?v=1.18.26";
+import { setupSupport } from "./support.js?v=1.18.26";
+import { setupOpinion } from "./opinion.js?v=1.18.26";
+import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.26";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -359,6 +360,7 @@ try {
     getVersion:() => el("site-version").textContent.trim(),
     onCreated:user => { if (user === currentUser) void refreshSupportCount(); }
   });
+  const drawNotifications = setupDrawNotifications({rpc,getUser:() => currentUser,eventLink,errorText});
   const opinion = setupOpinion({rpc,getUser:() => currentUser,notify:feedback,errorText,reportVisibleError});
 
   const calendarFormat = new Intl.DateTimeFormat("es-AR", {month:"long", year:"numeric", timeZone:"UTC"});
@@ -1204,6 +1206,7 @@ try {
       await rpc("join",{p_event:id,p_name:person.name,p_phone:null,p_email:person.email,p_manual:false});
       if (current !== id) return;
       await Promise.all([loadEvent(),loadMine()]);
+      void drawNotifications.refresh();
       feedback("Inscripción confirmada.","success");
     });
   });
@@ -1235,6 +1238,7 @@ try {
       closeReveal();
       resetRedraw();
       await Promise.all([loadEvent(),loadMine()]);
+      void drawNotifications.refresh();
       feedback("Sorteo realizado de nuevo.","success");
       void opinion.check();
     });
@@ -1245,6 +1249,7 @@ try {
     action(el("run"),async () => {
       await rpc("draw",{p_event:current});
       await loadEvent();
+      void drawNotifications.refresh();
       feedback("Sorteo realizado.","success");
       void opinion.check();
     });
@@ -1496,6 +1501,7 @@ try {
       countRevision++;
       showSupportCount(0);
       supportUI.reset();
+      drawNotifications.reset();
       opinion.reset();
       accountMenu.open = false;
       draftPeople.length = 0;
@@ -1556,6 +1562,7 @@ try {
       if (!signedIn) return;
       const user = currentUser;
       void refreshSupportCount();
+      void drawNotifications.refresh();
       rpc("is_admin").then(allowed => {
         if (currentUser !== user) return;
         adminAllowed = allowed === true;
@@ -1681,9 +1688,14 @@ try {
     void opinion.check();
   }
   setInterval(refreshVisibleDraws,30000);
-  document.addEventListener("visibilitychange",refreshVisibleDraws);
+  document.addEventListener("visibilitychange",() => {
+    refreshVisibleDraws();
+    if (!document.hidden) void drawNotifications.refresh();
+  });
   window.addEventListener("pageshow",event => {
-    if (event.persisted) refreshVisibleDraws();
+    if (!event.persisted) return;
+    refreshVisibleDraws();
+    void drawNotifications.refresh();
   });
 } catch {
   hero.hidden = false;

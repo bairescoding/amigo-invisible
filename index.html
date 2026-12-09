@@ -13,7 +13,7 @@
 <!-- seo: pages-url -->
 <link rel="stylesheet" href="./styles/base.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
-<link rel="stylesheet" href="./styles/viewport.css?v=1.18.25">
+<link rel="stylesheet" href="./styles/viewport.css?v=1.18.26">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
 <link rel="stylesheet" href="./styles/event.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
@@ -40,7 +40,7 @@
 <span id="support-count" aria-hidden="true" hidden></span>
 </a>
 <details id="account-menu" class="account-menu" hidden>
-<summary aria-label="Mi cuenta"><img id="header-avatar" class="avatar" alt="" hidden><span id="header-initial" class="avatar" aria-hidden="true"></span><span class="account-chevron" aria-hidden="true"></span></summary>
+<summary aria-label="Mi cuenta"><img id="header-avatar" class="avatar" alt="" hidden><span id="header-initial" class="avatar" aria-hidden="true"></span><span id="draw-notification-count" aria-hidden="true" hidden></span><span class="account-chevron" aria-hidden="true"></span></summary>
 <section id="account" aria-labelledby="account-title">
 <h2 id="account-title">Mi cuenta</h2>
 
@@ -50,7 +50,7 @@
 <div id="avatar-initial" class="avatar" aria-hidden="true"></div>
 <p><strong id="profile-name"></strong><br><span id="profile-email" class="profile-email"></span></p>
 
-<div class="profile-actions account-actions"><a id="admin-link" href="#admin" aria-haspopup="dialog" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button id="install-app-open" type="button" class="secondary" aria-controls="install-app-instructions" aria-expanded="false" hidden><span class="ui-icon story-icon icon-install" aria-hidden="true">↓</span>Agregar como app</button><button type="button" id="open-opinion" class="secondary" aria-haspopup="dialog"><span class="ui-icon" aria-hidden="true">♡</span>Compartinos tu opinión</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
+<div class="profile-actions account-actions"><a id="admin-link" href="#admin" aria-haspopup="dialog" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a><button type="button" id="open-draw-notifications" class="secondary" aria-haspopup="dialog" aria-controls="draw-notifications"><span class="ui-icon" aria-hidden="true">🔔</span>Notificaciones</button><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button id="install-app-open" type="button" class="secondary" aria-controls="install-app-instructions" aria-expanded="false" hidden><span class="ui-icon story-icon icon-install" aria-hidden="true">↓</span>Agregar como app</button><button type="button" id="open-opinion" class="secondary" aria-haspopup="dialog"><span class="ui-icon" aria-hidden="true">♡</span>Compartinos tu opinión</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
 <p id="install-app-instructions" aria-live="polite" hidden></p>
 
 </div>
@@ -339,20 +339,30 @@
     <li><strong>Descubrí a quién te toca.</strong> Una vez hecho el sorteo, cada participante puede ver en privado a quién le tiene que regalar.</li>
   </ol>
 </dialog>
+<dialog id="draw-notifications" aria-labelledby="draw-notification-title">
+<div class="dialog-heading"><h2 id="draw-notification-title">Notificaciones</h2><button type="button" class="secondary" id="close-draw-notifications" aria-label="Cerrar notificaciones" autofocus>×</button></div>
+<p id="draw-notification-status" role="status"></p>
+<ul id="draw-notification-list"></ul>
+<div id="draw-notification-pages" class="actions" hidden>
+<button type="button" id="draw-notification-prev" class="secondary">Anterior</button>
+<button type="button" id="draw-notification-next" class="secondary">Siguiente</button>
+</div>
+<button type="button" id="enable-notification-badge" class="secondary" hidden>Mostrar contador en el ícono de la app</button>
+</dialog>
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.25">v1.18.25</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.26">v1.18.26</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.25</h2>
+<h2>v1.18.26</h2>
 <ul>
-<li>Separa Administración en una vista independiente y mejora el ensamblado de las vistas sin cambiar su funcionamiento.</li>
+<li>Agrega avisos de inscripción, sorteo y entrega de regalos en el perfil, con contador y lecturas sincronizadas.</li>
 </ul>
 </section>
 </dialog>
@@ -396,6 +406,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.25"></script>
+<script type="module" src="./scripts/app.js?v=1.18.26"></script>
 </body>
 </html>
