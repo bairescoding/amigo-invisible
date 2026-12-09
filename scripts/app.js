@@ -1,4 +1,4 @@
-import { createErrorReporter, isConnectionError, validationError } from "./error-support.js?v=1.18.26";
+import { createErrorReporter, isConnectionError, validationError } from "./error-support.js?v=1.18.30";
 import { createNotifier } from "./notifications.js?v=1.18.26";
 import { setupSupport } from "./support.js?v=1.18.26";
 import { setupOpinion } from "./opinion.js?v=1.18.26";

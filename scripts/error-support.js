@@ -1,11 +1,11 @@
 export function isConnectionError(value) {
-  return /failed to fetch|network\s*error|load failed|network request failed|no pudimos conectar con el servidor|fetch failed|connection (?:refused|terminated|timed out)|database (?:connection|unavailable)/i.test(value ?? "");
+  return /failed to fetch|network\s*error|load failed|network request failed|no pudimos conectar con el servidor|fetch failed|connection (?:refused|terminated|timed out)|database (?:connection|unavailable)|\bPGRST00[0-3]\b/i.test(value ?? "");
 }
 
 export function diagnosticText(value) {
   return String(value ?? "")
-    .replace(/\b(?:https?|postgres(?:ql)?):\/\/[^\s<>"']+/gi,"[URL omitida]")
-    .replace(/\b(?:bearer|token|password|contraseña|apikey|secret)\s*[:=]\s*\S+/gi,"[credencial omitida]")
+    .replace(/\b(?:authorization|bearer|token|(?:access|refresh)[_-]?token|password|contraseña|api[_-]?key|client[_-]?secret|secret|cookie)["']?\s*[:=]\s*(?:bearer\s+)?(?:"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|[^\s<>"',;]+)/gi,"[credencial omitida]")
+    .replace(/\b(?:https?|postgres(?:ql)?|wss?):\/\/[^\s<>"']+/gi,"[URL omitida]")
     .replace(/\b(?:bearer\s+\S+|AI-[a-f0-9]{40}|sb_[\w-]{16,}|[\w-]{20,}(?:\.[\w-]{10,})*)\b/gi,"[identificador omitido]")
     .replace(/[^\s<>()"']+@[^\s<>()"']+/g,"[correo omitido]")
     .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi,"[identificador omitido]")
