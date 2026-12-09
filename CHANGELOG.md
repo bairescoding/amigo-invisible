@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.18
+
+- Mueve «Compartinos tu opinión» al menú Mi cuenta, justo arriba de «Cerrar sesión».
+
 ## v1.18.17
 
 - Agrega una invitación de feedback por cuenta y por cada ejecución de un sorteo, con cuatro reacciones, comentario opcional y opción para desactivar las invitaciones automáticas.

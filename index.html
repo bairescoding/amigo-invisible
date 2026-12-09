@@ -40,7 +40,7 @@
 <div id="avatar-initial" class="avatar" aria-hidden="true"></div>
 <p><strong id="profile-name"></strong><br><span id="profile-email" class="profile-email"></span></p>
 
-<div class="profile-actions account-actions"><a id="admin-link" href="#admin" aria-haspopup="dialog" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button id="install-app-open" type="button" class="secondary" aria-controls="install-app-instructions" aria-expanded="false" hidden><span class="ui-icon story-icon icon-install" aria-hidden="true">↓</span>Agregar como app</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
+<div class="profile-actions account-actions"><a id="admin-link" href="#admin" aria-haspopup="dialog" hidden><span class="ui-icon icon-admin story-icon" aria-hidden="true">⚙</span>Administración</a><button type="button" id="open-profile" class="secondary"><span class="ui-icon icon-edit" aria-hidden="true">✎</span>Editar perfil</button><button id="install-app-open" type="button" class="secondary" aria-controls="install-app-instructions" aria-expanded="false" hidden><span class="ui-icon story-icon icon-install" aria-hidden="true">↓</span>Agregar como app</button><button type="button" id="open-opinion" class="secondary" aria-haspopup="dialog"><span class="ui-icon" aria-hidden="true">♡</span>Compartinos tu opinión</button><button type="button" id="google-logout" class="secondary" hidden><span class="ui-icon icon-exit" aria-hidden="true">↗</span>Cerrar sesión</button></div>
 <p id="install-app-instructions" aria-live="polite" hidden></p>
 
 </div>
@@ -74,7 +74,6 @@
 <button type="button" id="avatar-remove" class="secondary">Quitar avatar</button>
 </div>
 </form>
-<div class="profile-actions"><button type="button" id="open-opinion" class="secondary" aria-haspopup="dialog"><span class="ui-icon" aria-hidden="true">♡</span>Compartinos tu opinión</button></div>
 <details id="account-delete">
 <summary><span class="ui-icon icon-remove" aria-hidden="true">−</span>Eliminar cuenta</summary>
 <p>Se eliminarán tu perfil y los sorteos que organizaste. Se quitarán tus inscripciones pendientes y se anonimizará tu participación en sorteos ya hechos.</p>
@@ -356,16 +355,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.17">v1.18.17</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.18">v1.18.18</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.17</h2>
+<h2>v1.18.18</h2>
 <ul>
-<li>Compartí tu opinión con un emoji después de cada sorteo o desde tu perfil.</li>
+<li>Encontrá «Compartinos tu opinión» en Mi cuenta, justo arriba de «Cerrar sesión».</li>
 </ul>
 </section>
 </dialog>
@@ -405,6 +404,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.17"></script>
+<script type="module" src="./scripts/app.js?v=1.18.18"></script>
 </body>
 </html>

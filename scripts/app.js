@@ -185,6 +185,10 @@ el("open-profile").addEventListener("click",() => {
 
   profileDialog.showModal();
 });
+el("open-opinion").addEventListener("click",() => {
+  accountMenu.open = false;
+  accountMenu.querySelector("summary").focus();
+});
 el("close-profile").addEventListener("click",() => profileDialog.close());
 profileDialog.addEventListener("close",() => {
   if (!accountMenu.hidden) accountMenu.querySelector("summary").focus();
