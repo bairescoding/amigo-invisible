@@ -217,7 +217,12 @@ jobs:
               f"export const supabasePublishableKey = {json.dumps(key)};\n",
               encoding="utf-8",
           )
-          html = Path("_site/index.html").read_text(encoding="utf-8")
+          index = Path("_site/index.html")
+          html = index.read_text(encoding="utf-8")
+          if os.environ["PAGES_BASE_URL"].rstrip("/") == "https://bairescoding.github.io/amigo-invisible":
+              verification = '<meta name="google-site-verification" content="_kiHQMjgZ0bvlackNHwne3kEYoVw6msRtSRaOxUXEME">'
+              html = html.replace("</head>", f"{verification}\n</head>", 1)
+              index.write_text(html, encoding="utf-8")
           version = re.search(r'<button id="site-version"[^>]*>v(\d+\.\d+\.\d+)</button>', html)
           release = re.search(r'<section id="current-release">([\s\S]*?)</section>', html)
           if not version or not release or f"<h2>v{version[1]}</h2>" not in release[1]:
