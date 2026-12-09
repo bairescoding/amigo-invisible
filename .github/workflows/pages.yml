@@ -173,6 +173,7 @@ jobs:
     permissions:
       contents: read
       pages: write
+      actions: read
       id-token: write
     runs-on: ubuntu-latest
     environment:
@@ -247,6 +248,21 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: _site
+      - name: Esperar que GitHub registre el artefacto de Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+        run: |
+          for attempt in {1..12}; do
+            if gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              -f name="$PAGES_ARTIFACT" --jq '.artifacts[] | select(.expired == false) | .name' \
+              | grep -Fx "$PAGES_ARTIFACT"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::GitHub no confirmó el registro del artefacto $PAGES_ARTIFACT."
+          exit 1
       - name: Confirmar que main sigue en el mismo commit
         run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
       - uses: actions/deploy-pages@v4
