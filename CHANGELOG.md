@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.28
+
+- El detalle del sorteo indica si hay una asignación personal sin enviar el nombre del destinatario. El nombre se consulta al revelar y la lista completa se habilita desde el día de la entrega en horario argentino.
+
 ## v1.18.27
 
 - Ajusta la iconografía y el listado de notificaciones. Abrir un aviso registra su lectura.

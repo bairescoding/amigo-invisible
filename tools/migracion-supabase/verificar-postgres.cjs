@@ -162,8 +162,8 @@ async function run() {
     await seedAccounts(source, [owner, google, admin], baseline);
     await seedAccounts(destination, [newOwner, newGoogle, newAdmin]);
     await verifyFeedback(destination);
-    await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at)
-      values ($1,$2,'Sorteo de prueba', current_date+10,current_date-1,now())`, [event, owner]);
+    await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at,link_enrollment)
+      values ($1,$2,'Sorteo de prueba', current_date+10,current_date-1,now(),true)`, [event, owner]);
     await source.query(`insert into amigo.members (event_id,id,full_name,phone,email,recipient)
       values ($1,$2,'Persona Uno','12345678','local@amigo-invisible.invalid',$3),
              ($1,$3,'Persona Dos','12345678','google@example.test',$2)`, [event, first, second]);
@@ -231,15 +231,43 @@ async function run() {
       "insert into amigo.support_replies(ticket_id,from_support,message) values ($1,true,'Nueva') returning id",
       [ticket])), snapshot.support_replies[0].id + 1);
 
-    await login(destination, newOwner);
-    assert.equal((await scalar(destination, 'select public.amigo_get($1)', [event])).owner, true);
-    assert.equal((await scalar(destination, 'select public.amigo_recipient($1)', [event])).name, 'Persona Dos');
+    const getEvent = 'select public.amigo_get($1)';
+    const getDetail = 'select public.amigo_event_detail($1)';
+    const getRecipient = 'select public.amigo_recipient($1)';
+    for (const [uid, isOwner, ownRecipient] of [
+      [newOwner, true, 'Persona Dos'],
+      [newGoogle, false, 'Persona Uno'],
+      [newAdmin, false, null],
+    ]) {
+      await login(destination, uid);
+      assert.equal((await scalar(destination, getEvent, [event])).owner, isOwner);
+      for (const sql of [getEvent, getDetail]) {
+        const result = await scalar(destination, sql, [event]);
+        assert.equal(result.recipient, Boolean(ownRecipient));
+        assert.equal(result.pairs, null);
+      }
+      assert.equal((await scalar(destination, getRecipient, [event]))?.name ?? null, ownRecipient);
+      await assert.rejects(destination.query('select recipient from amigo.members'), /permission denied/);
+    }
+
+    await destination.exec('reset role; set role anon');
+    for (const sql of [getEvent, getDetail, getRecipient]) {
+      await assert.rejects(destination.query(sql, [event]), /permission denied/);
+    }
+    await destination.exec('reset role');
+    await destination.query('update amigo.events set gift_date=amigo.today() where id=$1', [event]);
+    for (const [uid, canSeePairs] of [[newOwner, true], [newGoogle, true], [newAdmin, false]]) {
+      await login(destination, uid);
+      for (const sql of [getEvent, getDetail]) {
+        const result = await scalar(destination, sql, [event]);
+        assert.deepEqual(result.pairs, canSeePairs
+          ? [['Persona Dos', 'Persona Uno'], ['Persona Uno', 'Persona Dos']]
+          : null);
+      }
+    }
     await login(destination, newGoogle);
-    assert.equal((await scalar(destination, 'select public.amigo_get($1)', [event])).owner, false);
-    assert.equal((await scalar(destination, 'select public.amigo_recipient($1)', [event])).name, 'Persona Uno');
     await assert.rejects(scalar(destination, restore, [JSON.stringify(mapped), '', true]), /permiso/);
     await login(destination, newAdmin);
-    assert.equal(await scalar(destination, 'select public.amigo_recipient($1)', [event]), null);
     mapped.members[0].email = mapped.members[1].email;
     await assert.rejects(scalar(destination, restore, [JSON.stringify(mapped), 'RESTAURAR', false]), /duplicate key/);
     await destination.exec('reset role');
