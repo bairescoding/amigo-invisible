@@ -1,0 +1,27 @@
+name: Reportar un error
+description: Contanos qué falló y cómo podemos reproducirlo.
+body:
+  - type: markdown
+    attributes:
+      value: Usá datos ficticios. Para consultas con datos de tu cuenta o de un sorteo real, usá Soporte dentro de la aplicación.
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Qué pasó y qué esperabas
+    validations:
+      required: true
+  - type: input
+    id: entorno
+    attributes:
+      label: Versión de la app, navegador y dispositivo
+      placeholder: v1.x.x, Safari, iPhone
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Capturas o mensajes de error sin datos personales

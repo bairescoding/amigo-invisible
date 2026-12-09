@@ -307,22 +307,7 @@
 </form>
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </dialog>
-<section id="support" hidden aria-labelledby="support-title">
-<div class="dialog-heading"><h2 id="support-title" tabindex="-1">Soporte</h2><button type="button" id="close-support" class="secondary" aria-label="Cerrar soporte">×</button></div>
-<form id="support-form" class="nested">
-<label for="support-event">Sorteo relacionado</label><select id="support-event"><option value="">Consulta general</option></select>
-<div class="profile-actions" id="support-draw-pages" hidden><button type="button" class="secondary" id="support-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="support-draw-next">Sorteos siguientes</button></div>
-<label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required>
-<label for="support-message">Contanos qué necesitás</label><textarea id="support-message" rows="4" maxlength="2000" required></textarea>
-<label for="support-attachment">Captura del error (opcional)</label>
-<input type="file" id="support-attachment" accept="image/jpeg,image/png,image/webp" aria-describedby="support-attachment-help">
-<small id="support-attachment-help">JPG, PNG o WebP de hasta 1 MB. Revisá que la captura no muestre datos sensibles.</small>
-<div class="profile-actions"><button>Enviar pedido</button></div>
-</form>
-<h3>Mis pedidos</h3>
-<div id="support-tickets"></div>
-<div class="panel-pagination" role="group" aria-label="Paginación"><button id="support-prev" type="button" class="secondary">Anterior</button><span id="support-page" aria-live="polite"></span><button id="support-next" type="button" class="secondary">Siguiente</button></div>
-</section>
+<!-- include: views/support.html -->
 <section id="admin-dashboard" hidden aria-labelledby="admin-dashboard-title">
 <h2 id="admin-dashboard-title" tabindex="-1">Administración</h2>
 <div class="admin-options">
@@ -355,16 +340,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.18">v1.18.18</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.19">v1.18.19</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.18</h2>
+<h2>v1.18.19</h2>
 <ul>
-<li>Encontrá «Compartinos tu opinión» en Mi cuenta, justo arriba de «Cerrar sesión».</li>
+<li>Se reorganizó el código de Soporte y se actualizaron las guías de instalación y contribución.</li>
 </ul>
 </section>
 </dialog>

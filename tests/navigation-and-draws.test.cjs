@@ -1,3 +1,4 @@
+const { execFileSync } = require("node:child_process");
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {readFileSync} = require("node:fs");
@@ -5,7 +6,7 @@ const {runInNewContext} = require("node:vm");
 const {join} = require("node:path");
 
 const app = readFileSync(join(__dirname,"../scripts/app.js"),"utf8");
-const html = readFileSync(join(__dirname,"../index.html"),"utf8");
+const html = execFileSync("python3", [join(__dirname,"../tools/ensamblar-sitio.py")], { encoding: "utf8" });
 
 function between(start,end) {
   const first = app.indexOf(start);

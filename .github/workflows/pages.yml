@@ -196,7 +196,8 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           mkdir -p _site
-          cp index.html privacidad.html manifest.webmanifest _site/
+          cp privacidad.html manifest.webmanifest _site/
+          python3 tools/ensamblar-sitio.py _site/index.html
           cp -r assets scripts styles _site/
           cp release/schema.sql _site/schema.sql
           python3 - <<'PY'
