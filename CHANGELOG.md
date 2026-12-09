@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.33
+
+- Aclara requisitos de los formularios y muestra avisos de validación en español, sin abrir pedidos automáticos por datos que el usuario puede corregir.
+
 ## v1.18.32
 
 - Comprueba la inactividad antes de solicitar sorteos y descarta los errores tardíos de listados que ya no corresponden a la sesión o vista activa.

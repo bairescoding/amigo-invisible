@@ -1,6 +1,7 @@
-import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.31";
-import { createNotifier } from "./notifications.js?v=1.18.31";
-import { setupSupport } from "./support.js?v=1.18.31";
+import { InputValidationError, isInputValidation, fieldValidationMessage } from "./form-validation.js?v=1.18.33";
+import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.33";
+import { createNotifier } from "./notifications.js?v=1.18.33";
+import { setupSupport } from "./support.js?v=1.18.33";
 import { setupOpinion } from "./opinion.js?v=1.18.31";
 import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
@@ -214,9 +215,8 @@ const errorLocations = {
   "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
 };
 let reportError;
-class InputValidationError extends Error {}
 function reportVisibleError(message,dialog,error) {
-  if (error === false || error instanceof InputValidationError) return;
+  if (isInputValidation(error)) return;
   const screen = location.hash.slice(1);
   const area = dialog && Object.hasOwn(errorLocations,dialog.id) ? errorLocations[dialog.id]
     : signedIn && Object.hasOwn(errorLocations,screen) ? errorLocations[screen]
@@ -224,6 +224,17 @@ function reportVisibleError(message,dialog,error) {
   reportError?.(errorDiagnostic(message,error),area);
 }
 const feedback = createNotifier(el("site-notice"),reportVisibleError);
+let invalidFieldPending = false;
+document.addEventListener("invalid",event => {
+  const field = event.target;
+  if (!field.getClientRects().length) return;
+  event.preventDefault();
+  if (invalidFieldPending) return;
+  invalidFieldPending = true;
+  field.focus();
+  feedback(fieldValidationMessage(field),"validation");
+  queueMicrotask(() => { invalidFieldPending = false; });
+},true);
 const shiftDate = (date,days) => new Date(dateTime(date) + days * ms).toISOString().slice(0,10);
 function validCreateDates(close,gift,today) {
   return Boolean(close && gift && close > today && close < gift);
@@ -257,7 +268,6 @@ function setLoginMode(createAccount) {
   password.autocomplete = createAccount ? "new-password" : "current-password";
   password.minLength = createAccount ? 4 : 0;
   setTemporaryPasswordMode(false);
-  el("password-policy-hint").hidden = !createAccount;
   el("signup-email-field").hidden = !createAccount;
   const contactEmail = el("signup-email");
   contactEmail.disabled = !createAccount;
@@ -269,7 +279,9 @@ function setLoginMode(createAccount) {
   repeat.disabled = !createAccount;
   repeat.required = createAccount;
   el("repeat-password-field").hidden = !createAccount;
-  if (createAccount) el("password-policy-hint").textContent = "La contraseña debe cumplir la política de seguridad de la app.";
+  el("password-policy-hint").textContent = createAccount
+    ? "La contraseña debe cumplir la política de seguridad de la app. Máximo 72 bytes."
+    : "Ingresá la contraseña de tu cuenta o la temporal que te dio Administración.";
 }
 function setTemporaryPasswordMode(active) {
   el("temporary-password-fields").hidden = !active;
@@ -281,7 +293,7 @@ function setTemporaryPasswordMode(active) {
   }
   if (active) {
     el("email-submit").textContent = "Cambiar contraseña e iniciar sesión";
-    el("password-policy-hint").hidden = false;
+    el("password-policy-hint").textContent = "La nueva contraseña debe cumplir la política de seguridad de la app. Máximo 72 bytes.";
   }
 }
 el("open-login").addEventListener("click",() => loginDialog.showModal());
@@ -569,7 +581,7 @@ try {
     self.addEventListener("click",() => {
       if (saving) return;
       if (!editor.hidden) {
-        feedback("Confirmá o cancelá la persona que estás cargando antes de inscribirte.","error",false);
+        feedback("Confirmá o cancelá la persona que estás cargando antes de inscribirte.","validation");
         return;
       }
       const revision = editorRevision;
@@ -610,7 +622,7 @@ try {
   const draftEditor = peopleEditor("draft","draft-people",{
     save(person,data,selfEnrollment = false) {
       if (draftPeople.some(item => item !== person && item.email === data.email)) {
-        throw new Error("Ese correo ya está en la lista.");
+        throw new InputValidationError("Ese correo ya está en la lista.");
       }
       if (person) Object.assign(person,data);
       else draftPeople.push(data);
@@ -760,7 +772,7 @@ try {
     const request = ++eventRequest;
     const eventId = uuid.test(id) ? id : await rpc("resolve_code",{p_code:id});
     if (request !== eventRequest || !signedIn || current !== id || currentUser !== user) return;
-    if (!eventId) throw new Error("No encontramos un sorteo con ese código.");
+    if (!eventId) throw new InputValidationError("No encontramos un sorteo con ese código.");
     const event = await rpc("event_detail",{p_event:eventId});
     if (request !== eventRequest || !signedIn || current !== id || currentUser !== user) return;
     current = eventId;
@@ -974,7 +986,7 @@ try {
       calendarMonth = null;
       el("participants").hidden = true;
       eventFromList = true;
-      loadEvent().catch(problem => feedback(errorText(problem),"error",problem));
+      loadEvent().catch(problem => showProblem(problem));
       void opinion.check();
     });
 
@@ -1075,7 +1087,7 @@ try {
     drawOffset = 0;
     changingPage = false;
     listRequest++;
-    loadMine().catch(problem => feedback(errorText(problem),"error",problem));
+    loadMine().catch(problem => showProblem(problem));
   };
   for (const view of drawViews) {
     for (const [direction,delta] of [["prev",-pageSize],["next",pageSize]]) {
@@ -1083,7 +1095,7 @@ try {
         if (changingPage) return;
         changingPage = true;
         try { await loadMine(Math.max(0,drawOffset+delta)); }
-        catch (problem) { feedback(errorText(problem),"error",problem); }
+        catch (problem) { showProblem(problem); }
         finally { changingPage = false; }
       });
     }
@@ -1116,6 +1128,9 @@ try {
   }
 
   function errorText(error) {
+    if (error.code === "P0001" && error.message === "La nueva contraseña no cumple la política de seguridad.") {
+      return error.message + " " + el("password-policy-hint").textContent;
+    }
     if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
     const field = enrollmentField(error);
     if (field) return enrollmentMessages[field];
@@ -1129,11 +1144,15 @@ try {
     return error.operation === "edge_compact_database" || error.code === "P0001" || !error.code && error instanceof Error
       ? error.message : "No pudimos completar la operación. Volvé a intentar.";
   }
+  function showProblem(error) {
+    feedback(errorText(error),isInputValidation(error) || enrollmentField(error) ? "validation" : "error",error);
+  }
+
   async function action(button, work) {
     if (button.disabled) return;
     button.disabled = true;
     feedback("");
-    try { await work(); } catch (error) { feedback(errorText(error),"error",error); }
+    try { await work(); } catch (error) { showProblem(error); }
     finally { button.disabled = false; }
   }
 
@@ -1151,18 +1170,18 @@ try {
     const button = event.submitter;
 
     if (!code) {
-      feedback("Ingresá los 12 caracteres del código del sorteo.","error",false);
+      feedback("Ingresá los 12 caracteres del código del sorteo. Usá números del 0 al 9 y letras de la A a la F.","validation");
       return;
     }
     if (button.disabled) return;
     button.disabled = true;
     try {
       if (signedIn && !await rpc("resolve_code",{p_code:code})) {
-        throw new Error("No encontramos un sorteo con ese código.");
+        throw new InputValidationError("No encontramos un sorteo con ese código.");
       }
       location.assign(eventLink(code));
     } catch (error) {
-      feedback(errorText(error),"error",error);
+      showProblem(error);
     } finally {
       button.disabled = false;
     }
@@ -1193,6 +1212,8 @@ try {
       if (draftEditor.hasPending() || draftEditor.isSaving()) {
         throw new InputValidationError("Confirmá o cancelá la persona que estás cargando antes de crear el sorteo.");
       }
+      const title = el("title").value.trim();
+      if (!title) throw new InputValidationError("Ingresá un nombre para el sorteo.");
       const capacity = Number(el("cap").value);
       if (!validCreateDates(close,gift,localDate())) throw new InputValidationError("Elegí un cierre posterior a hoy y anterior a la entrega.");
       if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
@@ -1202,7 +1223,7 @@ try {
         throw new InputValidationError("La lista de participantes supera el cupo del sorteo.");
       }
       const id = await rpc("create_with_people",{
-        p_title:el("title").value, p_gift:gift, p_close:close,
+        p_title:title, p_gift:gift, p_close:close,
         p_capacity:fixed ? capacity : null,
         p_link_enrollment:linked,p_people:draftPeople.map(({name,email,phone}) => ({name,email,phone}))
       });
@@ -1399,7 +1420,7 @@ try {
     const name = (profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name ||
       username || email.split("@")[0]).trim().replace(/\s+/g," ").slice(0,120);
     if (enrollmentErrors(name,"",email).some(field => field !== "phone")) {
-      throw new Error("Revisá los datos de tu perfil y volvé a intentar.");
+      throw new InputValidationError("Revisá los datos de tu perfil y volvé a intentar.");
     }
     return {name,email,phone:"",avatar:profile?.avatar};
   }
@@ -1439,10 +1460,10 @@ try {
 
   async function avatarData(file) {
     if (file.size > 5*1024*1024) {
-      throw new Error("La foto supera los 5 MB. Elegí una más liviana o reducí su tamaño antes de subirla.");
+      throw new InputValidationError("La foto supera los 5 MB. Elegí una más liviana o reducí su tamaño antes de subirla.");
     }
     if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
-      throw new Error("Para el avatar, elegí una foto JPG, PNG o WebP.");
+      throw new InputValidationError("Para el avatar, elegí una foto JPG, PNG o WebP.");
     }
     if (typeof createImageBitmap !== "function") {
       throw new Error("Este navegador no puede preparar el avatar. Abrí Amigo Invisible en un navegador actualizado.");
@@ -1494,7 +1515,7 @@ try {
       .upsert({user_id:user.id,display_name:displayName,avatar,contact_email:contactEmail});
     if (writeError?.code === "23505" && writeError.message === "amigo_email_taken") {
       emailField.focus();
-      throw new Error("Ese correo ya está asociado a otra cuenta.");
+      throw new InputValidationError("Ese correo ya está asociado a otra cuenta.");
     }
     if (writeError?.code === "23514") throw new InputValidationError("Ingresá un correo de contacto válido.");
     if (writeError) throw Object.assign(writeError,{operation:"profile_update"});
@@ -1649,7 +1670,7 @@ try {
       renderProfile(session.user,null);
       profileLoad = new Promise(resolve => setTimeout(resolve,0))
         .then(() => loadProfile(session.user))
-        .catch(problem => feedback(errorText(problem),"error",problem));
+        .catch(problem => showProblem(problem));
     }
     el("open-login").hidden = signedIn;
     if (signedIn && loginDialog.open) loginDialog.close();
@@ -1670,7 +1691,7 @@ try {
         el("admin-link").hidden = !adminAllowed;
         showDrawView();
       }).catch(() => {});
-      loadEvent().catch(problem => feedback(errorText(problem),"error",problem));
+      loadEvent().catch(problem => showProblem(problem));
     },0);
   }
   refreshSession(data.session);
@@ -1686,8 +1707,9 @@ try {
 
   async function loadPasswordHint() {
     const policy = await rpc("password_policy");
+    if (!registering && el("temporary-password-fields").hidden) return;
     const hint = "Usá al menos " + policy.min_length + " caracteres" +
-      (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : ".");
+      (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : ".") + " Máximo 72 bytes.";
     el("password-policy-hint").textContent = hint;
     el("login-password").minLength = registering ? policy.min_length : 0;
     el("temporary-new-password").minLength = policy.min_length;
@@ -1701,10 +1723,16 @@ try {
     event.preventDefault();
     const isRegistration = registering;
     if (isRegistration && !validateRepeatedPassword()) return;
+    const contactEmail = el("signup-email").value.trim().toLowerCase();
+    if (isRegistration && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) || contactEmail.endsWith(".invalid"))) {
+      el("signup-email").focus();
+      feedback("Ingresá un correo válido, por ejemplo nombre@dominio.com.","validation");
+      return;
+    }
     const username = el("login-username").value.trim().toLowerCase();
     const password = el("login-password").value;
     if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)) {
-      feedback("Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.","error",false);
+      feedback("Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.","validation");
       return;
     }
     const temporary = !isRegistration && /^AI-[a-f0-9]{40}$/.test(password);
@@ -1717,11 +1745,13 @@ try {
     const changingPassword = !el("temporary-password-fields").hidden;
     const nextPassword = el("temporary-new-password").value;
     if (changingPassword && nextPassword !== el("temporary-repeat-password").value) {
-      feedback("Las contraseñas nuevas no coinciden.","error",false);
+      el("temporary-repeat-password").focus();
+      feedback("Las contraseñas nuevas no coinciden.","validation");
       return;
     }
     if ((isRegistration || changingPassword) && new TextEncoder().encode(changingPassword ? nextPassword : password).length > 72) {
-      feedback("Elegí una contraseña más corta.","error",false);
+      el(changingPassword ? "temporary-new-password" : "login-password").focus();
+      feedback("La contraseña admite hasta 72 bytes. Si usás emojis o caracteres acentuados, elegí una más corta.","validation");
       return;
     }
     action(event.submitter,async () => {
@@ -1729,7 +1759,7 @@ try {
       switchMode.disabled = true;
       try {
         if (isRegistration) {
-          const {data,error} = await client.functions.invoke("registrar-usuario",{body:{username,password,contactEmail:el("signup-email").value.trim()}});
+          const {data,error} = await client.functions.invoke("registrar-usuario",{body:{username,password,contactEmail}});
           if (error || data?.code !== "created") {
             const result = await error?.context?.json?.().catch(() => null);
             const messages = {
@@ -1756,7 +1786,7 @@ try {
             });
             if (!changed) throw new InputValidationError("La contraseña temporal no es válida o ya venció. Consultá a administración.");
             setTemporaryPasswordMode(false);
-            el("password-policy-hint").hidden = true;
+            el("password-policy-hint").textContent = "Ingresá la contraseña nueva de tu cuenta.";
             el("email-submit").textContent = "Iniciar sesión";
             el("login-password").value = "";
           }

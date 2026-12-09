@@ -3,8 +3,8 @@
 <form id="support-form" class="nested">
 <label for="support-event">Sorteo relacionado</label><select id="support-event"><option value="">Consulta general</option></select>
 <div class="profile-actions" id="support-draw-pages" hidden><button type="button" class="secondary" id="support-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="support-draw-next">Sorteos siguientes</button></div>
-<label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required>
-<label for="support-message">Contanos qué necesitás</label><textarea id="support-message" rows="4" maxlength="2000" required></textarea>
+<label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required aria-describedby="support-subject-help"><small class="field-hint" id="support-subject-help">Obligatorio. Hasta 100 caracteres.</small>
+<label for="support-message">Contanos qué necesitás</label><textarea id="support-message" rows="4" maxlength="2000" required aria-describedby="support-message-help"></textarea><small class="field-hint" id="support-message-help">Obligatorio. Hasta 2000 caracteres.</small>
 <label for="support-attachment">Captura del error (opcional)</label>
 <input type="file" id="support-attachment" accept="image/jpeg,image/png,image/webp" aria-describedby="support-attachment-help">
 <small id="support-attachment-help">JPG, PNG o WebP de hasta 1 MB. Revisá que la captura no muestre datos sensibles.</small>

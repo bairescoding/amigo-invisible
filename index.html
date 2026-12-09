@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="./styles/viewport.css?v=1.18.28">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
 <link rel="stylesheet" href="./styles/event.css?v=1.18.29">
-<link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
+<link rel="stylesheet" href="./styles/notifications.css?v=1.18.33">
 <link rel="stylesheet" href="./styles/story.css?v=1.18.28">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/story/app-icon-180.png">
@@ -72,13 +72,12 @@
 <div class="dialog-heading"><h2 id="profile-title">Editar perfil</h2><button type="button" id="close-profile" class="secondary" aria-label="Cerrar edición de perfil">×</button></div>
 <form id="profile-form" class="nested">
 <label for="profile-display">Usuario</label>
-<input id="profile-display" maxlength="100" required autocomplete="name" autofocus>
+<input id="profile-display" maxlength="100" required autocomplete="name" autofocus aria-describedby="profile-display-help"><small class="field-hint" id="profile-display-help">Obligatorio. Hasta 100 caracteres.</small>
 <label for="profile-contact">Correo de contacto</label>
-<input type="email" id="profile-contact" required maxlength="254" autocomplete="email" aria-describedby="profile-contact-note">
+<input type="email" id="profile-contact" required maxlength="254" autocomplete="email" aria-describedby="profile-contact-help profile-contact-note"><small class="field-hint" id="profile-contact-help">Obligatorio. Usá un correo válido de hasta 254 caracteres.</small>
 <small id="profile-contact-note">El acceso y las inscripciones siguen asociados al correo con el que iniciás sesión.</small>
 <label for="avatar-file">Cambiar avatar</label>
-<input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp">
-<small>JPG, PNG o WebP de hasta 5 MB.</small>
+<input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-file-help"><small class="field-hint" id="avatar-file-help">Opcional. JPG, PNG o WebP de hasta 5 MB.</small>
 <div class="profile-actions">
 <button><span class="ui-icon icon-check" aria-hidden="true">✓</span>Guardar perfil</button>
 <button type="button" id="avatar-remove" class="secondary">Quitar avatar</button>
@@ -88,7 +87,7 @@
 <summary><span class="ui-icon icon-remove" aria-hidden="true">−</span>Eliminar cuenta</summary>
 <p>Se eliminarán tu perfil y los sorteos que organizaste. Se quitarán tus inscripciones pendientes y se anonimizará tu participación en sorteos ya hechos.</p>
 <label for="delete-confirm">Escribí ELIMINAR para confirmar</label>
-<input id="delete-confirm" autocomplete="off">
+<input id="delete-confirm" autocomplete="off" aria-describedby="delete-confirm-help"><small class="field-hint" id="delete-confirm-help">Escribí ELIMINAR en mayúsculas para habilitar el botón.</small>
 <div class="profile-actions"><button type="button" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
 </details>
 </dialog>
@@ -97,14 +96,14 @@
 <form id="opinion-form" class="nested">
 <p id="opinion-context"></p>
 <fieldset class="opinion-reactions">
-<legend>¿Cómo fue tu experiencia?</legend>
+<legend>¿Cómo fue tu experiencia? Elegí una reacción.</legend>
 <label><input type="radio" name="rating" value="1" required aria-label="Mala"><span aria-hidden="true">😞</span></label>
 <label><input type="radio" name="rating" value="2" aria-label="Regular"><span aria-hidden="true">😐</span></label>
 <label><input type="radio" name="rating" value="3" aria-label="Buena"><span aria-hidden="true">🙂</span></label>
 <label><input type="radio" name="rating" value="4" aria-label="Excelente"><span aria-hidden="true">😍</span></label>
 </fieldset>
 <label for="opinion-comment">¿Qué podemos mejorar? (opcional)</label>
-<textarea id="opinion-comment" rows="3" maxlength="1000"></textarea>
+<textarea id="opinion-comment" rows="3" maxlength="1000" aria-describedby="opinion-comment-help"></textarea><small class="field-hint" id="opinion-comment-help">Hasta 1000 caracteres.</small>
 <p id="opinion-status" role="status"></p>
 <div class="profile-actions"><button id="opinion-send" disabled>Enviar opinión</button><button type="button" class="secondary" id="opinion-opt-out">No volver a mostrar</button></div>
 </form>
@@ -112,15 +111,15 @@
 <dialog id="login-dialog" aria-labelledby="login-title">
 <div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
 <form id="login-form" class="nested">
-<label for="login-username">Nombre de usuario</label><input id="login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,29}" required>
-<div id="signup-email-field" hidden><label for="signup-email">Correo de contacto</label><input id="signup-email" type="email" autocomplete="email" maxlength="254" disabled></div>
-<label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" required>
-<p id="password-policy-hint" hidden></p>
+<label for="login-username">Nombre de usuario</label><input id="login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,29}" data-format="Empezá con una letra sin tilde o un número. Usá de 3 a 30 caracteres, incluidos guiones y guiones bajos." required aria-describedby="login-username-help"><small class="field-hint" id="login-username-help">De 3 a 30 caracteres. Empezá con una letra sin tilde o un número. También podés usar guion y guion bajo.</small>
+<div id="signup-email-field" hidden><label for="signup-email">Correo de contacto</label><input id="signup-email" type="email" autocomplete="email" maxlength="254" disabled aria-describedby="signup-email-help"><small class="field-hint" id="signup-email-help">Obligatorio para crear la cuenta. Usá un correo válido de hasta 254 caracteres.</small></div>
+<label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" aria-describedby="password-policy-hint" required>
+<small class="field-hint" id="password-policy-hint">Ingresá la contraseña de tu cuenta o la temporal que te dio Administración.</small>
 <div id="temporary-password-fields" hidden>
-<label for="temporary-new-password">Nueva contraseña</label><input id="temporary-new-password" type="password" autocomplete="new-password" disabled>
-<label for="temporary-repeat-password">Repetí la nueva contraseña</label><input id="temporary-repeat-password" type="password" autocomplete="new-password" disabled>
+<label for="temporary-new-password">Nueva contraseña</label><input id="temporary-new-password" type="password" autocomplete="new-password" aria-describedby="password-policy-hint" disabled>
+<label for="temporary-repeat-password">Repetí la nueva contraseña</label><input id="temporary-repeat-password" type="password" autocomplete="new-password" disabled aria-describedby="temporary-repeat-password-help"><small class="field-hint" id="temporary-repeat-password-help">Ingresá exactamente la misma contraseña nueva.</small>
 </div>
-<div id="repeat-password-field" hidden><label for="repeat-password">Repetí la contraseña</label><input id="repeat-password" type="password" autocomplete="new-password" disabled></div>
+<div id="repeat-password-field" hidden><label for="repeat-password">Repetí la contraseña</label><input id="repeat-password" type="password" autocomplete="new-password" disabled aria-describedby="repeat-password-help"><small class="field-hint" id="repeat-password-help">Ingresá exactamente la misma contraseña.</small></div>
 <button type="button" id="google-login" class="secondary google-button">
 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -135,7 +134,7 @@
 <div class="dialog-heading"><h2 id="join-code-title">Unirme a sorteo</h2><button type="button" id="close-join-code" class="secondary" aria-label="Cerrar">×</button></div>
 <form id="join-code-form" class="nested">
 <label for="join-code">Código del sorteo</label>
-<input id="join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required autofocus>
+<input id="join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required autofocus aria-describedby="join-code-help"><small class="field-hint" id="join-code-help">Son 12 caracteres, del 0 al 9 y de la A a la F. Se aceptan minúsculas, espacios y guiones al pegarlo.</small>
 <div class="profile-actions"><button type="submit">Buscar sorteo</button></div>
 </form>
 </dialog>
@@ -187,13 +186,13 @@
 <section id="create-panel" hidden aria-labelledby="create-title">
 <h2 id="create-title">Crear un nuevo sorteo</h2>
 <form id="create" class="nested">
-<label for="title">Nombre del sorteo</label><input id="title" maxlength="100" required>
+<label for="title">Nombre del sorteo</label><input id="title" maxlength="100" required aria-describedby="title-help"><small class="field-hint" id="title-help">Obligatorio. Hasta 100 caracteres.</small>
 <label for="gift-pick">Fecha de entrega del regalo</label>
 <input id="gift" type="hidden">
-<button id="gift-pick" class="secondary create-date-pick" type="button" aria-haspopup="dialog" aria-labelledby="gift-label gift-value"><span id="gift-label" hidden>Fecha de entrega del regalo</span><span id="gift-value">Elegir fecha</span><span aria-hidden="true">▦</span></button>
+<button id="gift-pick" class="secondary create-date-pick" type="button" aria-haspopup="dialog" aria-labelledby="gift-label gift-value" aria-describedby="date-preview"><span id="gift-label" hidden>Fecha de entrega del regalo</span><span id="gift-value">Elegir fecha</span><span aria-hidden="true">▦</span></button>
 <label for="close-pick">Fecha de cierre de inscripción y habilitación del sorteo</label>
 <input id="close-date" type="hidden">
-<button id="close-pick" class="secondary create-date-pick" type="button" aria-haspopup="dialog" aria-labelledby="close-label close-value"><span id="close-label" hidden>Fecha de cierre de inscripción y habilitación del sorteo</span><span id="close-value">Elegir fecha</span><span aria-hidden="true">▦</span></button>
+<button id="close-pick" class="secondary create-date-pick" type="button" aria-haspopup="dialog" aria-labelledby="close-label close-value" aria-describedby="date-preview"><span id="close-label" hidden>Fecha de cierre de inscripción y habilitación del sorteo</span><span id="close-value">Elegir fecha</span><span aria-hidden="true">▦</span></button>
 <p id="date-preview" role="status">El cierre debe ser posterior a hoy y anterior a la entrega.</p>
 <fieldset id="enrollment-options" class="nested">
 <legend>Inscripción</legend>
@@ -202,7 +201,7 @@
 </fieldset>
 <div id="manual-capacity" hidden><label for="mode">Cupo de participantes</label>
 <select id="mode"><option value="open">Sin límite de personas</option><option value="fixed">Cupo fijo</option></select>
-<div id="cap-field" hidden><label for="cap">Cantidad de personas</label><input id="cap" type="number" min="2" max="50" value="10"></div></div>
+<div id="cap-field" hidden><label for="cap">Cantidad de personas</label><input id="cap" type="number" min="2" max="50" value="10" aria-describedby="cap-help"><small class="field-hint" id="cap-help">Ingresá un número entero entre 2 y 50. Debe alcanzar para todos los participantes cargados.</small></div></div>
 <fieldset class="nested">
 <legend>Participantes</legend>
 <ul id="draft-people"></ul>
@@ -211,9 +210,9 @@
 <button id="draft-self" type="button" class="secondary">Inscribirme</button>
 </div>
 <div id="draft-editor" class="nested" hidden>
-<label for="draft-email">Correo electrónico</label><input id="draft-email" type="email" maxlength="254">
-<label for="draft-name">Usuario</label><input id="draft-name" maxlength="120">
-<label for="draft-phone">Celular (opcional)</label><input id="draft-phone" type="tel" maxlength="35">
+<label for="draft-email">Correo electrónico</label><input id="draft-email" type="email" maxlength="254" aria-describedby="draft-email-help"><small class="field-hint" id="draft-email-help">Obligatorio para agregar a la persona. Usá un correo válido de hasta 254 caracteres.</small>
+<label for="draft-name">Usuario</label><input id="draft-name" maxlength="120" aria-describedby="draft-name-help"><small class="field-hint" id="draft-name-help">Obligatorio para agregar a la persona. Hasta 120 caracteres.</small>
+<label for="draft-phone">Celular (opcional)</label><input id="draft-phone" type="tel" maxlength="35" aria-describedby="draft-phone-help"><small class="field-hint" id="draft-phone-help">De 6 a 20 dígitos. También podés usar +, espacios, paréntesis, puntos y guiones. Hasta 35 caracteres.</small>
 <div class="profile-actions">
 <button id="draft-save" type="button">Confirmar</button>
 <button id="draft-cancel" type="button" class="secondary">Cancelar</button>
@@ -279,9 +278,9 @@
 <button id="manual-member-self" type="button" class="secondary">Inscribirme</button>
 </div>
 <div id="manual-member-editor" class="nested" hidden>
-<label for="manual-member-email">Correo electrónico</label><input id="manual-member-email" type="email" maxlength="254">
-<label for="manual-member-name">Usuario</label><input id="manual-member-name" maxlength="120">
-<label for="manual-member-phone">Celular (opcional)</label><input id="manual-member-phone" type="tel" maxlength="35">
+<label for="manual-member-email">Correo electrónico</label><input id="manual-member-email" type="email" maxlength="254" aria-describedby="manual-member-email-help"><small class="field-hint" id="manual-member-email-help">Obligatorio para agregar a la persona. Usá un correo válido de hasta 254 caracteres.</small>
+<label for="manual-member-name">Usuario</label><input id="manual-member-name" maxlength="120" aria-describedby="manual-member-name-help"><small class="field-hint" id="manual-member-name-help">Obligatorio para agregar a la persona. Hasta 120 caracteres.</small>
+<label for="manual-member-phone">Celular (opcional)</label><input id="manual-member-phone" type="tel" maxlength="35" aria-describedby="manual-member-phone-help"><small class="field-hint" id="manual-member-phone-help">De 6 a 20 dígitos. También podés usar +, espacios, paréntesis, puntos y guiones. Hasta 35 caracteres.</small>
 <div class="profile-actions">
 <button id="manual-member-save" type="button">Confirmar</button>
 <button id="manual-member-cancel" type="button" class="secondary">Cancelar</button>
@@ -318,7 +317,7 @@
 <form id="redraw-form" class="nested" hidden>
 <p>Se reemplazarán las asignaciones que los participantes ya pudieron consultar.</p>
 <label for="redraw-confirm">Escribí SORTEAR para confirmar</label>
-<input id="redraw-confirm" required pattern="SORTEAR" autocomplete="off">
+<input id="redraw-confirm" required pattern="SORTEAR" data-format="Escribí SORTEAR en mayúsculas y sin espacios." autocomplete="off" aria-describedby="redraw-confirm-help"><small class="field-hint" id="redraw-confirm-help">En mayúsculas y sin espacios.</small>
 <div class="profile-actions">
 <button type="submit">Confirmar nuevo sorteo</button>
 <button type="button" id="cancel-redraw" class="secondary">Cancelar</button>
@@ -327,7 +326,7 @@
 <form id="delete-draw-form" class="nested" hidden>
 <p>Se eliminarán el sorteo, las inscripciones y las asignaciones.</p>
 <label for="delete-draw-confirm">Escribí ELIMINAR para confirmar</label>
-<input id="delete-draw-confirm" required pattern="ELIMINAR" autocomplete="off">
+<input id="delete-draw-confirm" required pattern="ELIMINAR" data-format="Escribí ELIMINAR en mayúsculas y sin espacios." autocomplete="off" aria-describedby="delete-draw-confirm-help"><small class="field-hint" id="delete-draw-confirm-help">En mayúsculas y sin espacios.</small>
 <div class="profile-actions">
 <button class="danger" type="submit">Confirmar eliminación</button>
 <button id="cancel-delete-draw" type="button" class="secondary">Cancelar</button>
@@ -370,16 +369,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.32">v1.18.32</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.33">v1.18.33</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.32</h2>
+<h2>v1.18.33</h2>
 <ul>
-<li>Al volver después de una pausa larga, la aplicación comprueba la sesión antes de cargar los sorteos.</li>
+<li>Los formularios muestran los requisitos junto a cada campo y avisan qué corregir sin generar pedidos automáticos de soporte.</li>
 </ul>
 </section>
 </dialog>
@@ -423,6 +422,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.32"></script>
+<script type="module" src="./scripts/app.js?v=1.18.33"></script>
 </body>
 </html>

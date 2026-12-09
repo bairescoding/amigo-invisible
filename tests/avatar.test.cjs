@@ -23,6 +23,7 @@ function encoder(encode) {
     }
   };
   const avatarData = runInNewContext(avatarSource+"\navatarData",{
+    InputValidationError:class InputValidationError extends Error {},
     document:{createElement: () => canvas},
     createImageBitmap: async () => ({width:400,height:300,close: () => closed++})
   });

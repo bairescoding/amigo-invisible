@@ -20,6 +20,7 @@
   box-shadow: 0 .55rem 1.7rem #173f6533;
 }
 .site-notice[hidden] { display: none; }
+.site-notice[data-type="validation"] { --notice-accent: #805009; --notice-bg: #fff6df; }
 .site-notice[data-type="error"] { --notice-accent: #92263a; --notice-bg: #fff1f4; }
 .site-notice[data-type="success"] { --notice-accent: #165f42; --notice-bg: #effbf3; }
 .notice-icon {
@@ -69,3 +70,5 @@
   font-size: 1.35rem;
   line-height: 1;
 }
+
+.field-hint { display: block; margin: .2rem 0 .45rem; line-height: 1.4; }

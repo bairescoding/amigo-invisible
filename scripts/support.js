@@ -1,3 +1,4 @@
+import { InputValidationError } from "./form-validation.js?v=1.18.33";
 import { reactions } from "./opinion.js?v=1.18.17";
 import { validBackupPhrase, encryptBackup, decryptBackup, downloadBackup } from "./backup.js?v=1.18.8";
 export function adminEditRules(row, close, today) {
@@ -17,7 +18,7 @@ const screenshotExtensions = {"image/jpeg":"jpg","image/png":"png","image/webp":
 
 function readScreenshot(file) {
   if (!Object.hasOwn(screenshotExtensions,file.type) || !file.size || file.size > 1024*1024) {
-    throw new Error("Adjuntá una captura JPG, PNG o WebP de hasta 1 MB.");
+    throw new InputValidationError("Adjuntá una captura JPG, PNG o WebP de hasta 1 MB.");
   }
   return new Promise((resolve,reject) => {
     const reader = new FileReader();
@@ -119,10 +120,18 @@ function dataTable(headers,rows) {
   return scroll;
 }
 
-function labeled(form,label,field) {
+let fieldHintId = 0;
+function labeled(form,label,field,hint) {
   const wrap = build("label",label);
   wrap.append(field);
   form.append(wrap);
+  if (hint) {
+    const description = build("small",hint);
+    description.className = "field-hint";
+    description.id = "admin-field-help-" + ++fieldHintId;
+    field.setAttribute("aria-describedby",description.id);
+    form.append(description);
+  }
 }
 function input(type,value) {
   const field = build("input");
@@ -299,7 +308,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       for (const [value,label] of Object.entries(statuses)) state.add(new Option(label,value));
       state.value = row.status;
       labeled(form,"Estado",state);
-      labeled(form,"Nueva respuesta para el usuario",reply);
+      labeled(form,"Nueva respuesta para el usuario",reply,"Opcional. Hasta 2000 caracteres.");
       submit(form,"Guardar revisión",action,async () => {
         await rpc("admin_support",{p_id:row.id,p_status:state.value,p_response:reply.value.trim()});
         void refreshSupportCount();
@@ -308,9 +317,9 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       });
     } else {
       reply.required = true;
-      labeled(form,"Tu respuesta",reply);
+      labeled(form,"Tu respuesta",reply,"Obligatoria. Hasta 2000 caracteres.");
       submit(form,"Enviar respuesta",action,async () => {
-        if (!reply.value.trim()) throw new Error("Escribí una respuesta.");
+        if (!reply.value.trim()) throw new InputValidationError("Escribí una respuesta.");
         await rpc("support_reply",{p_id:row.id,p_message:reply.value.trim()});
         void refreshSupportCount();
         await load(page,row.id);
@@ -344,13 +353,14 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       field.required = true;
       field.autocomplete = "new-password";
     }
-    labeled(exportForm,"Frase de paso",phrase);
-    labeled(exportForm,"Repetí la frase de paso",repeat);
+    labeled(exportForm,"Frase de paso",phrase,"Al menos " + policy.min_length + " caracteres y hasta 72 bytes." +
+      (policy.complex ? " Incluí mayúsculas, minúsculas, números y símbolos." : ""));
+    labeled(exportForm,"Repetí la frase de paso",repeat,"Ingresá exactamente la misma frase.");
     submit(exportForm,"Descargar respaldo",action,async () => {
       const password = phrase.value;
-      if (password !== repeat.value) throw new Error("Las frases de paso no coinciden.");
+      if (password !== repeat.value) throw new InputValidationError("Las frases de paso no coinciden.");
       if (!validBackupPhrase(password,policy)) {
-        throw new Error("La frase debe tener al menos " + policy.min_length + " caracteres y hasta 72 bytes" +
+        throw new InputValidationError("La frase debe tener al menos " + policy.min_length + " caracteres y hasta 72 bytes" +
           (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : "."));
       }
       const [snapshot,response] = await Promise.all([
@@ -375,8 +385,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     const originalPhrase = input("password");
     originalPhrase.required = true;
     originalPhrase.autocomplete = "off";
-    labeled(importForm,"Archivo cifrado",file);
-    labeled(importForm,"Frase de paso del respaldo",originalPhrase);
+    labeled(importForm,"Archivo cifrado",file,"Seleccioná un respaldo de Amigo Invisible con extensión .amigobak.");
+    labeled(importForm,"Frase de paso del respaldo",originalPhrase,"Usá la misma frase con la que se creó ese respaldo.");
     const review = build("div");
     let currentBackup;
     function clearReview() {
@@ -390,7 +400,13 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       clearReview();
       const selected = file.files[0];
       const password = originalPhrase.value;
-      const backup = await decryptBackup(selected,password);
+      const backup = await decryptBackup(selected,password).catch(error => {
+        if (error.message === "El archivo no es un respaldo compatible de Amigo Invisible." ||
+            error.message === "No pudimos abrir el respaldo. Revisá la frase de paso y que el archivo esté íntegro.") {
+          throw new InputValidationError(error.message);
+        }
+        throw error;
+      });
       if (file.files[0] !== selected || originalPhrase.value !== password) return;
       currentBackup = backup;
       const extract = build("button","Descargar esquema SQL");
@@ -411,7 +427,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       confirmationForm.append(build("p",
         "El respaldo contiene " + summary.events + " sorteos, " + summary.members +
         " inscripciones y " + summary.profiles + " perfiles."));
-      labeled(confirmationForm,"Escribí RESTAURAR para reemplazar los datos actuales",confirmation);
+      confirmation.dataset.format = "Escribí RESTAURAR en mayúsculas y sin espacios.";
+      labeled(confirmationForm,"Confirmación",confirmation,confirmation.dataset.format);
       submit(confirmationForm,"Restaurar datos",action,async () => {
         if (currentBackup !== backup) return;
         try {
@@ -471,7 +488,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       minimum.required = true;
       const complexity = input("checkbox");
       complexity.checked = row.complex;
-      labeled(form,"Largo mínimo de contraseñas y frases de respaldo",minimum);
+      labeled(form,"Largo mínimo de contraseñas y frases de respaldo",minimum,"Ingresá un número entero entre 4 y 64.");
       labeled(form,"Exigir mayúsculas, minúsculas, números y símbolos",complexity);
       form.append(build("p","La misma política se aplica a las contraseñas de cuentas locales y a las frases de paso de los nuevos respaldos. El mínimo inicial es 8; podés elegir desde 4 para pruebas."));
       submit(form,"Guardar política",action,async () => {
@@ -493,17 +510,17 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       name.required = email.required = true;
       name.maxLength = 100;
       email.maxLength = 254;
-      labeled(profileForm,"Usuario",name);
-      labeled(profileForm,"Correo de contacto",email);
+      labeled(profileForm,"Usuario",name,"Obligatorio. Hasta 100 caracteres.");
+      labeled(profileForm,"Correo de contacto",email,"Obligatorio. Usá un correo válido de hasta 254 caracteres.");
       submit(profileForm,"Guardar perfil",action,async () => {
-        if (!name.value.trim()) throw new Error("Ingresá un usuario.");
+        if (!name.value.trim()) throw new InputValidationError("Ingresá un usuario.");
         try {
           await rpc("admin_profile",{p_id:row.id,p_name:name.value,p_email:email.value});
         } catch (error) {
           if (error.code === "23505" && error.message === "amigo_email_taken") {
-            throw new Error("Ese correo ya está asociado a otra cuenta.");
+            throw new InputValidationError("Ese correo ya está asociado a otra cuenta.");
           }
-          if (error.code === "23514") throw new Error("Ingresá un correo de contacto válido.");
+          if (error.code === "23514") throw new InputValidationError("Ingresá un correo de contacto válido.");
           throw error;
         }
         await load("admin");
@@ -573,7 +590,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     confirmation.required = true;
     confirmation.pattern = "ELIMINAR";
     confirmation.autocomplete = "off";
-    labeled(deleteForm,"Escribí ELIMINAR para confirmar",confirmation);
+    confirmation.dataset.format = "Escribí ELIMINAR en mayúsculas y sin espacios.";
+    labeled(deleteForm,"Confirmación",confirmation,confirmation.dataset.format);
     submit(deleteForm,"Eliminar sorteo",action,async () => {
       await rpc("delete_event",{p_event:row.id,p_confirmation:confirmation.value});
       await load("admin");
@@ -614,16 +632,18 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     gift.addEventListener("change",syncDates);
     syncDates();
     close.required=gift.required=true;
-    labeled(form,"Título",title);
-    labeled(form,"Cierre",close);
-    labeled(form,"Entrega",gift);
-    labeled(form,"Cupo fijo (vacío para ilimitado)",cap);
+    labeled(form,"Título",title,"Obligatorio. Hasta 100 caracteres.");
+    labeled(form,"Cierre",close,"Si lo cambiás, elegí desde hoy y antes de la entrega.");
+    labeled(form,"Entrega",gift,"Si la cambiás, elegí desde hoy y después del cierre.");
+    labeled(form,"Cupo fijo",cap,"Dejá vacío para que sea ilimitado. Un cupo fijo debe cubrir a los inscriptos y no superar 50.");
     form.append(resetLabel);
     submit(form,"Guardar cambios",action,async () => {
       syncDates();
       if (!form.reportValidity()) return;
+      if (!title.value.trim()) throw new InputValidationError("Ingresá un título para el sorteo.");
+      if (close.value >= gift.value) throw new InputValidationError("El cierre debe ser anterior a la entrega.");
       if (adminEditRules(row,close.value,localToday()).resetRequired && !reset.checked) {
-        throw new Error("Para modificar el cierre de un sorteo realizado, marcá la opción de anular las asignaciones.");
+        throw new InputValidationError("Para modificar el cierre de un sorteo realizado, marcá la opción de anular las asignaciones.");
       }
       if (reset.checked && !confirm("¿Anular las asignaciones actuales? Cuando cierre la inscripción, se podrá volver a sortear.")) return;
       await rpc("admin_reschedule",{p_id:row.id,p_title:title.value,p_close:close.value,p_gift:gift.value,
@@ -639,9 +659,11 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     event.preventDefault();
     action(event.submitter,async () => {
       const file = get("support-attachment").files[0];
-      const params = {
-        p_subject:get("support-subject").value,p_message:get("support-message").value,p_event:eventPicker.value || null
-      };
+      const subject = get("support-subject").value.trim();
+      const message = get("support-message").value.trim();
+      if (!subject) throw new InputValidationError("Ingresá el asunto del pedido.");
+      if (!message) throw new InputValidationError("Contanos qué necesitás en el campo del mensaje.");
+      const params = {p_subject:subject,p_message:message,p_event:eventPicker.value || null};
       if (file) {
         params.p_attachment = await readScreenshot(file);
         await rpc("support_create_with_attachment",params);
