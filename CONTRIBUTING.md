@@ -15,7 +15,7 @@ export const supabasePublishableKey = "sb_publishable_REEMPLAZAR";
 
 La [guía de implementación](docs/implementacion.md) cubre el alta de una instancia independiente.
 
-Desde la raíz del repositorio, prepará una copia servible. Repetí el ensamblado si modificás `index.html` o `views/support.html`.
+Desde la raíz del repositorio, prepará una copia servible. Repetí el ensamblado si modificás `index.html` o cualquier archivo de `views/`. Las vistas se incluyen mediante marcadores `<!-- include: views/nombre.html -->` en líneas independientes; no se admiten duplicados ni inclusiones anidadas. El ensamblador conserva el HTML de cada vista y no requiere solicitudes adicionales en el navegador.
 
 ```sh
 mkdir -p _site

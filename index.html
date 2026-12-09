@@ -318,26 +318,7 @@
 <div id="all" hidden><h3>Quién le regaló a quién</h3><ul id="pairs"></ul></div>
 </dialog>
 <!-- include: views/support.html -->
-<section id="admin-dashboard" hidden aria-labelledby="admin-dashboard-title">
-<h2 id="admin-dashboard-title" tabindex="-1">Administración</h2>
-<div class="admin-options">
-<button type="button" class="secondary" data-admin-view="feedback" aria-haspopup="dialog">Opiniones</button>
-<button type="button" class="secondary" data-admin-view="support" aria-haspopup="dialog">Pedidos de soporte</button>
-<button type="button" class="secondary" data-admin-view="users" aria-haspopup="dialog">Usuarios registrados</button>
-<button type="button" class="secondary" data-admin-view="active" aria-haspopup="dialog">Sorteos vigentes</button>
-<button type="button" class="secondary" data-admin-view="history" aria-haspopup="dialog">Sorteos históricos</button>
-<button type="button" class="secondary" data-admin-view="backup" aria-haspopup="dialog">Respaldo y restauración</button>
-<button type="button" class="secondary" data-admin-view="security" aria-haspopup="dialog">Seguridad</button>
-<button type="button" class="secondary" data-admin-view="audit" aria-haspopup="dialog">Historial de acciones</button>
-<button type="button" class="secondary" data-admin-view="database" aria-haspopup="dialog">Espacio de la base de datos</button>
-</div>
-</section>
-<dialog id="admin" hidden aria-labelledby="admin-title">
-<div class="dialog-heading"><h2 id="admin-title" tabindex="-1">Administración</h2><button id="close-admin" type="button" class="secondary" aria-label="Cerrar administración">×</button></div>
-
-<div id="admin-results"></div>
-<div class="panel-pagination" role="group" aria-label="Paginación"><button id="admin-prev" type="button" class="secondary">Anterior</button><span id="admin-page" aria-live="polite"></span><button id="admin-next" type="button" class="secondary">Siguiente</button></div>
-</dialog>
+<!-- include: views/admin.html -->
 <noscript>Activá JavaScript para usar el sorteo.</noscript>
 </main>
 <nav id="quick-nav" class="quick-nav" aria-label="Accesos rápidos">
@@ -361,16 +342,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.23">v1.18.23</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.24">v1.18.24</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.23</h2>
+<h2>v1.18.24</h2>
 <ul>
-<li>La portada describe la app en una frase fija y cuenta con un sitemap para buscadores.</li>
+<li>Separa Administración en una vista independiente y mejora el ensamblado de las vistas sin cambiar su funcionamiento.</li>
 </ul>
 </section>
 </dialog>

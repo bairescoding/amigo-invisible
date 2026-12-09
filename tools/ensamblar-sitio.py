@@ -1,6 +1,7 @@
 """Genera el index.html que se sirve en GitHub Pages."""
 
 import argparse
+import re
 import sys
 from html import escape
 from pathlib import Path
@@ -15,11 +16,23 @@ def main():
 
     root = Path(__file__).resolve().parents[1]
     source = (root / "index.html").read_bytes()
-    marker = b"<!-- include: views/support.html -->\n"
-    if source.count(marker) != 1:
-        parser.exit(1, "index.html debe incluir exactamente un marcador de Soporte.\n")
+    marker_pattern = re.compile(rb"<!-- include: (views/[a-zA-Z0-9_-]+\.html) -->\n")
+    markers = list(marker_pattern.finditer(source))
+    if source.count(b"<!-- include:") != len(markers):
+        parser.exit(1, "index.html contiene un marcador de vista inválido.\n")
+    names = [match.group(1) for match in markers]
+    if len(names) != len(set(names)) or not {b"views/support.html", b"views/admin.html"}.issubset(names):
+        parser.exit(1, "index.html debe incluir Soporte y Administración exactamente una vez, sin vistas duplicadas.\n")
 
-    support = (root / "views/support.html").read_bytes()
+    views = {}
+    for name in names:
+        path = root / name.decode("ascii")
+        if not path.is_file() or path.resolve().parent != (root / "views").resolve():
+            parser.exit(1, f"Vista inexistente o inválida: {path.name}\n")
+        views[name] = path.read_bytes()
+        if b"<!-- include:" in views[name]:
+            parser.exit(1, f"No se admiten inclusiones anidadas: {path.name}\n")
+
     seo_marker = b"<!-- seo: pages-url -->"
     if source.count(seo_marker) != 1:
         parser.exit(1, "index.html debe incluir exactamente un marcador para la URL pública.\n")
@@ -36,7 +49,7 @@ def main():
             f'<meta property="og:image" content="{canonical}assets/story/app-icon-512.png">\n'
             '<meta property="og:image:alt" content="Ícono de Amigo Invisible">'
         ).encode("utf-8")
-    html = source.replace(seo_marker, metadata).replace(marker, support)
+    html = marker_pattern.sub(lambda match: views[match.group(1)], source.replace(seo_marker, metadata))
     if args.destino is None:
         sys.stdout.buffer.write(html)
         return

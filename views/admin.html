@@ -1,0 +1,20 @@
+<section id="admin-dashboard" hidden aria-labelledby="admin-dashboard-title">
+<h2 id="admin-dashboard-title" tabindex="-1">Administración</h2>
+<div class="admin-options">
+<button type="button" class="secondary" data-admin-view="feedback" aria-haspopup="dialog">Opiniones</button>
+<button type="button" class="secondary" data-admin-view="support" aria-haspopup="dialog">Pedidos de soporte</button>
+<button type="button" class="secondary" data-admin-view="users" aria-haspopup="dialog">Usuarios registrados</button>
+<button type="button" class="secondary" data-admin-view="active" aria-haspopup="dialog">Sorteos vigentes</button>
+<button type="button" class="secondary" data-admin-view="history" aria-haspopup="dialog">Sorteos históricos</button>
+<button type="button" class="secondary" data-admin-view="backup" aria-haspopup="dialog">Respaldo y restauración</button>
+<button type="button" class="secondary" data-admin-view="security" aria-haspopup="dialog">Seguridad</button>
+<button type="button" class="secondary" data-admin-view="audit" aria-haspopup="dialog">Historial de acciones</button>
+<button type="button" class="secondary" data-admin-view="database" aria-haspopup="dialog">Espacio de la base de datos</button>
+</div>
+</section>
+<dialog id="admin" hidden aria-labelledby="admin-title">
+<div class="dialog-heading"><h2 id="admin-title" tabindex="-1">Administración</h2><button id="close-admin" type="button" class="secondary" aria-label="Cerrar administración">×</button></div>
+
+<div id="admin-results"></div>
+<div class="panel-pagination" role="group" aria-label="Paginación"><button id="admin-prev" type="button" class="secondary">Anterior</button><span id="admin-page" aria-live="polite"></span><button id="admin-next" type="button" class="secondary">Siguiente</button></div>
+</dialog>

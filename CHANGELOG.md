@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.24
+
+- Separa Administración en una vista independiente y generaliza el ensamblado de múltiples vistas sin solicitudes adicionales al navegador.
+
 ## v1.18.23
 
 - Agrega una descripción fija de la app a la portada.
