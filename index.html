@@ -13,11 +13,11 @@
 <!-- seo: pages-url -->
 <link rel="stylesheet" href="./styles/base.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
-<link rel="stylesheet" href="./styles/viewport.css?v=1.18.5">
+<link rel="stylesheet" href="./styles/viewport.css?v=1.18.21">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
 <link rel="stylesheet" href="./styles/event.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
-<link rel="stylesheet" href="./styles/story.css?v=1.18.11">
+<link rel="stylesheet" href="./styles/story.css?v=1.18.21">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/story/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,6 +32,9 @@
 </div>
 <div class="header-actions">
 <button type="button" id="open-login" hidden><span class="ui-icon icon-enter" aria-hidden="true">↪</span>Iniciar sesión</button>
+<button type="button" id="open-help" class="secondary" aria-haspopup="dialog" aria-controls="how-it-works" aria-label="Ayuda" title="Cómo funciona">
+<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 4.6 2.5c-1.1.7-1.7 1.2-1.7 2.5m0 3h.01"/></svg>
+</button>
 <a id="support-link" href="#support" aria-label="Soporte" title="Soporte">
 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zm16 0h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 0 2-2zm0 3v1a4 4 0 0 1-4 4h-4"/></svg>
 </a>
@@ -172,14 +175,6 @@
     </div>
     <button type="button" id="hero-next" aria-label="Siguiente">›</button>
   </div>
-</section>
-<section id="how-it-works" aria-labelledby="how-it-works-title">
-  <h2 id="how-it-works-title">Cómo funciona el sorteo de amigo invisible</h2>
-  <ol>
-    <li><strong>Creá el sorteo.</strong> Elegí cuándo cierra la inscripción y cuándo van a intercambiar los regalos.</li>
-    <li><strong>Invitá al grupo.</strong> Compartí el enlace o el código de inscripción para que se sumen.</li>
-    <li><strong>Descubrí a quién te toca.</strong> Una vez hecho el sorteo, cada participante puede ver en privado a quién le tiene que regalar.</li>
-  </ol>
 </section>
 <section id="workspace" hidden aria-labelledby="mine-title">
 <h2 id="mine-title" tabindex="-1">Mis sorteos</h2>
@@ -350,24 +345,39 @@
 <button type="button" id="join-code-menu"><img src="./assets/story/join.svg" alt="">Unirme</button>
 <a href="#history"><img src="./assets/story/history.svg" alt="">Histórico</a>
 </nav>
+<dialog id="how-it-works" aria-labelledby="how-it-works-title">
+  <div class="dialog-heading">
+    <h2 id="how-it-works-title">Cómo funciona el sorteo de amigo invisible</h2>
+    <button type="button" id="close-help" class="secondary" aria-label="Cerrar ayuda" autofocus>×</button>
+  </div>
+  <ol>
+    <li><strong>Creá el sorteo.</strong> Elegí cuándo cierra la inscripción y cuándo van a intercambiar los regalos.</li>
+    <li><strong>Invitá al grupo.</strong> Compartí el enlace o el código de inscripción para que se sumen.</li>
+    <li><strong>Descubrí a quién te toca.</strong> Una vez hecho el sorteo, cada participante puede ver en privado a quién le tiene que regalar.</li>
+  </ol>
+</dialog>
 <dialog id="privacy-dialog" aria-labelledby="privacy-title">
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.20">v1.18.20</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.21">v1.18.21</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.20</h2>
+<h2>v1.18.21</h2>
 <ul>
-<li>La portada explica cómo organizar un sorteo y mejora su presentación en buscadores y al compartir el enlace.</li>
+<li>La ayuda «Cómo funciona» se abre en una ventana desde el ícono del encabezado.</li>
 </ul>
 </section>
 </dialog>
 <script type="module">
+const help = document.getElementById("how-it-works");
+document.getElementById("open-help").addEventListener("click", () => help.showModal());
+document.getElementById("close-help").addEventListener("click", () => help.close());
+
 const privacy = document.getElementById("privacy-dialog");
 const privacyContent = document.getElementById("privacy-content");
 document.getElementById("close-privacy").addEventListener("click", () => privacy.close());
@@ -403,6 +413,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.20"></script>
+<script type="module" src="./scripts/app.js?v=1.18.21"></script>
 </body>
 </html>

@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.21
+
+- Mueve «Cómo funciona» a una ventana de ayuda accesible desde el encabezado.
+
 ## v1.18.20
 
 - Agrega metadatos para buscadores y vistas previas al compartir la portada.

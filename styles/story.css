@@ -27,7 +27,7 @@ button:not(.secondary,.danger,.google-button,.hero-controls button,#site-version
 .hero-actions { justify-content: center; margin-top: 1.1rem; }
 .hero-actions > button { margin: 0; padding-inline: 1.45rem; }
 #open-login:hover, #join-code-guest:hover, #hero-next:hover { background: #843619; }
-button.secondary, #support-link, #draw-menu > summary, .account-menu > summary,
+button.secondary, #open-help, #support-link, #draw-menu > summary, .account-menu > summary,
 .hero-controls > button { background: var(--wash); color: var(--ink); border-color: var(--line); }
 .hero-pages button::before { background: #bda89a; }
 .hero-pages button[aria-current]::before { background: var(--accent); }
