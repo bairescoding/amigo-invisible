@@ -10,7 +10,7 @@ const headers = {
   "Access-Control-Allow-Methods":"POST, OPTIONS",
   "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-region, x-sb-client-platform, x-sb-client-platform-version, x-sb-client-runtime, x-sb-client-runtime-version",
   "Cache-Control":"no-store",
-  "X-Amigo-Edge-Release": "984d266b9efecb34a884771277af4d39394b4180",
+  "X-Amigo-Edge-Release": "d6b23b7d6ac2d1ff13712f23f931e8f71c68d0fa",
   "Vary":"Origin"
 };
 const respond = (status:number,code:string) => Response.json({code},{status,headers});
