@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.23
+
+- Agrega una descripción fija de la app a la portada.
+- Genera un sitemap con la URL canónica de cada instalación de GitHub Pages.
+
 ## v1.18.22
 
 - Ubica el ícono de Ayuda a la izquierda de Iniciar sesión en la portada.

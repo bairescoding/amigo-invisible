@@ -23,7 +23,8 @@ body { background: #faf6ef; color: var(--ink); }
 #join-code-guest, #open-login, #hero-next, #run,
 button:not(.secondary,.danger,.google-button,.hero-controls button,#site-version) { background: var(--accent); color: white; }
 #hero-copy { min-width: 0; text-align: center; }
-#hero-description { margin-inline: auto; }
+#hero-description, #hero-tagline { margin-inline: auto; }
+#hero-tagline { max-width: 36ch; margin-top: .35rem; font-size: .95rem; }
 .hero-actions { justify-content: center; margin-top: 1.1rem; }
 .hero-actions > button { margin: 0; padding-inline: 1.45rem; }
 #open-login:hover, #join-code-guest:hover, #hero-next:hover { background: #843619; }
