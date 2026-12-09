@@ -2,7 +2,7 @@ import { createErrorReporter, isConnectionError, validationError } from "./error
 import { createNotifier } from "./notifications.js?v=1.18.26";
 import { setupSupport } from "./support.js?v=1.18.26";
 import { setupOpinion } from "./opinion.js?v=1.18.26";
-import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.26";
+import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [

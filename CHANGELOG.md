@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.27
+
+- Ajusta la iconografía y el listado de notificaciones. Abrir un aviso registra su lectura.
+
 ## v1.18.26
 
 - Agrega notificaciones de inscripción, sorteo y entrega de regalos con lecturas sincronizadas en Supabase.

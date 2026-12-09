@@ -38,16 +38,20 @@ export function setupDrawNotifications({rpc,getUser,eventLink,errorText}) {
       const row = document.createElement("li");
       const link = document.createElement("a");
       link.href = eventLink(item.event_id);
-      link.textContent = `${messages[item.kind]} · ${item.title}`;
-      link.addEventListener("click", event => {
-        if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) dialog.close();
+      const text = document.createElement("span");
+      text.textContent = `${messages[item.kind]} · ${item.title}`;
+      link.title = text.textContent;
+      link.append(text);
+      link.addEventListener("click",event => {
+        if (event.defaultPrevented || event.button !== 0) return;
+        const sameTab = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+        if (sameTab) event.preventDefault();
+        void openNotification(item,link.href,sameTab);
       });
-      const read = document.createElement("button");
-      read.type = "button";
-      read.className = "secondary";
-      read.textContent = "Marcar como leída";
-      read.addEventListener("click", () => markRead(item,read));
-      row.append(link,read);
+      link.addEventListener("auxclick",event => {
+        if (!event.defaultPrevented && event.button === 1) void openNotification(item,link.href,false);
+      });
+      row.append(link);
       return row;
     }));
     el("draw-notification-pages").hidden = !offset && count <= pageSize;
@@ -77,30 +81,28 @@ export function setupDrawNotifications({rpc,getUser,eventLink,errorText}) {
     }
   }
 
-  async function markRead(item,button) {
-    if (saving || loading) return;
+  async function openNotification(item,href,sameTab) {
     const user = getUser();
+    if (!user || saving) return;
     const request = ++revision;
     saving = true;
-    button.disabled = true;
+    loading = false;
+    status.textContent = "";
     try {
       await rpc("notification_read",{p_event:item.event_id,p_kind:item.kind,p_occurrence:item.occurrence});
       if (request !== revision || user !== getUser()) return;
-      button.closest("li").remove();
       showCount(Math.max(0,count - 1));
-      saving = false;
-      await refresh();
-    } catch (error) {
-      if (request === revision && user === getUser() && dialog.open) {
-        const message = errorText(error);
-        saving = false;
-        await refresh();
-        if (user === getUser() && dialog.open) status.textContent = message;
+      if (sameTab) {
+        dialog.close();
+        location.assign(href);
       }
+    } catch (error) {
+      if (request === revision && user === getUser() && dialog.open) status.textContent = errorText(error);
+      return;
     } finally {
       if (request === revision) saving = false;
-      button.disabled = false;
     }
+    if (!sameTab) await refresh();
   }
 
   previous.addEventListener("click",() => {

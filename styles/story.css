@@ -46,6 +46,7 @@ input, select, textarea { color: var(--ink); border-color: #ad998a; background: 
 .icon-plus.story-icon { background-image: url('../assets/story/plus.svg'); }
 .icon-join.story-icon { background-image: url('../assets/story/join.svg'); }
 .icon-history.story-icon { background-image: url('../assets/story/history.svg'); }
+.icon-bell.story-icon { background-image: url('../assets/story/bell.svg'); }
 .icon-admin.story-icon { background-image: url('../assets/story/admin.svg'); }
 :focus-visible { outline: 3px solid #98431e; outline-offset: 3px; }
 @media(max-width:43rem) {
