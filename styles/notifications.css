@@ -33,8 +33,22 @@
   border-radius: 50%;
   font-weight: 800;
 }
-.notice-text { overflow-wrap: anywhere; }
+.notice-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .notice-text p { margin: .15rem 0 0; }
+.notice-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -.35rem -.5rem -.35rem 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.notice-close:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 
 #site-version { all: unset; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
 #site-version:hover { text-decoration: underline; }

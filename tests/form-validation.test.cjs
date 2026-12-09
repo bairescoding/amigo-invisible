@@ -25,18 +25,24 @@ test("los avisos de validación no entran al registrador de errores técnicos",a
   const elements = {};
   const notice = {
     dataset:{},
-    querySelector: selector => elements[selector] ??= {},
-    setAttribute(name,value) { this[name] = value; }
+    querySelector: selector => elements[selector] ??= {
+      setAttribute(name,value) { this[name] = value; },
+      addEventListener(name,listener) { this[name] = listener; }
+    }
   };
   global.document = {querySelectorAll:()=>[],body:{append(){}}};
   try {
     const notify = createNotifier(notice,message=>messages.push(message));
     notify("Completá el campo","validation");
-    assert.equal(notice.role,"alert");
+    assert.equal(elements[".notice-text"].role,"alert");
     assert.equal(elements.p.textContent,"Completá el campo");
     assert.deepEqual(messages,[]);
     notify("Falló la consulta","error");
     assert.deepEqual(messages,["Falló la consulta"]);
+    elements[".notice-close"].click();
+    assert.equal(notice.hidden,true);
+    notify("Nuevo aviso","info");
+    assert.equal(notice.hidden,false);
     notify("");
   } finally { delete global.document; }
 });

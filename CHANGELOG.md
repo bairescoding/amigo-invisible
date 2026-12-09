@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.34
+
+- Agrega una cruz a los avisos emergentes y conserva el cierre automático.
+
 ## v1.18.33
 
 - Aclara requisitos de los formularios y muestra avisos de validación en español, sin abrir pedidos automáticos por datos que el usuario puede corregir.

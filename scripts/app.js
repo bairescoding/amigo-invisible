@@ -1,6 +1,6 @@
 import { InputValidationError, isInputValidation, fieldValidationMessage } from "./form-validation.js?v=1.18.33";
 import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.33";
-import { createNotifier } from "./notifications.js?v=1.18.33";
+import { createNotifier } from "./notifications.js?v=1.18.34";
 import { setupSupport } from "./support.js?v=1.18.33";
 import { setupOpinion } from "./opinion.js?v=1.18.31";
 import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
