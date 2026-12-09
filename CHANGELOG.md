@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.22
+
+- Ubica el ícono de Ayuda a la izquierda de Iniciar sesión en la portada.
+
 ## v1.18.21
 
 - Mueve «Cómo funciona» a una ventana de ayuda accesible desde el encabezado.
