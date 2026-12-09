@@ -329,15 +329,13 @@
     padding: .65rem .8rem;
     text-align: start;
     overflow-wrap: anywhere;
-    color: var(--ink);
-    background: #f5f9fb;
-    border: 1px solid #b8d2db;
+    border: 1px solid var(--line);
   }
-  .admin-mobile-summary:hover { background: #d9eeee; }
+  #admin .admin-mobile-summary:is(:hover, [aria-expanded="true"]) { background: var(--aqua); }
   .admin-mobile-summary > span:first-child { min-width: 0; }
   .admin-mobile-summary > span:last-child { flex: none; font-size: 1.25em; }
   .admin-mobile-summary[aria-expanded="true"] > span:last-child { transform: rotate(90deg); }
-  .admin-mobile-summary small { display: block; margin-block-start: .2rem; color: #415971; font-weight: 500; }
+  .admin-mobile-summary small { display: block; margin-block-start: .2rem; color: var(--muted); font-weight: 500; }
   .admin-table .admin-mobile-fields {
     display: grid;
     grid-template-columns: minmax(0,1fr) minmax(0,1.5fr);

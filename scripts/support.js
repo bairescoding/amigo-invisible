@@ -106,7 +106,7 @@ function dataTable(headers,rows) {
     });
     const summary = build("button");
     summary.type = "button";
-    summary.className = "admin-mobile-summary";
+    summary.className = "secondary admin-mobile-summary";
     const [title,...meta] = mobile;
     const summaryText = build("span");
     summaryText.append(typeof title === "string" ? build("strong",title) : title,build("small",meta.join(" · ")));

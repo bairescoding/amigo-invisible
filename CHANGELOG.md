@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.37
+
+- Aplica la paleta clara del sitio a las tarjetas móviles de Administración y mejora el contraste de la información secundaria.
+
 ## v1.18.36
 
 - Adapta a celulares los listados de usuarios, sorteos, opiniones y acciones. Muestra el avatar de cada usuario y oculta la paginación cuando solo hay una página.
