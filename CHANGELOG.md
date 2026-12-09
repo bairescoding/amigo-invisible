@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## v1.18.20
+
+- Agrega metadatos para buscadores y vistas previas al compartir la portada.
+- Genera la URL canónica desde la configuración de GitHub Pages de cada instalación.
+- Explica cómo organizar un sorteo en la portada pública.
+
 ## v1.18.19
 
 - Separa la vista de Soporte y la ensambla al publicar el sitio.

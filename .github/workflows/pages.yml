@@ -190,14 +190,16 @@ jobs:
           sha256sum --check SHA256SUMS
           test "$(cat commit.txt)" = "$GITHUB_SHA"
       - uses: actions/configure-pages@v5
+        id: pages-config
       - name: Preparar sitio
         env:
+          PAGES_BASE_URL: ${{ steps.pages-config.outputs.base_url }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           mkdir -p _site
           cp privacidad.html manifest.webmanifest _site/
-          python3 tools/ensamblar-sitio.py _site/index.html
+          python3 tools/ensamblar-sitio.py _site/index.html --url-publica "$PAGES_BASE_URL"
           cp -r assets scripts styles _site/
           cp release/schema.sql _site/schema.sql
           python3 - <<'PY'

@@ -1478,6 +1478,7 @@ try {
     accountUser = session?.user ?? null;
     signedIn = Boolean(session);
     hero.hidden = signedIn;
+    el("how-it-works").hidden = signedIn;
     scheduleRotation();
     accountMenu.hidden = !signedIn;
     showDrawView();
