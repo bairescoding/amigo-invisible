@@ -72,7 +72,7 @@ En una instancia de prueba, ingresá con el correo del administrador y confirmá
 
 ## Desarrollo y publicación
 
-Para una copia local, creá `config.js` a partir de `config.example.js` con los valores públicos del Supabase de desarrollo y prepará la copia local siguiendo la [guía de contribución](../CONTRIBUTING.md). Si usás Google en local, configurá el origen local y su URL de retorno.
+Para una copia local, creá `config.js` con los valores públicos de Supabase de desarrollo y prepará el sitio siguiendo la [guía de contribución](../CONTRIBUTING.md#preparar-una-copia-local). Si usás Google en local, configurá el origen local y su URL de retorno.
 
 Ejecutá `node --test tests/*.test.cjs` y `python3 -m unittest discover -s tests -p 'test_*.py'`. El workflow también ejecuta `tools/migracion-supabase/verificar-postgres.cjs` con PGlite para verificar la instalación, administración y migración de registros en bases efímeras. `node supabase/instalar.cjs` genera el esquema consolidado para revisión y respaldos.
 

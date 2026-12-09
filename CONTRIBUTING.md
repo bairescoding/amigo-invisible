@@ -6,7 +6,14 @@ Buscá primero si el tema ya existe en **Issues**. Para abrir uno nuevo, elegí 
 
 ## Preparar una copia local
 
-Necesitás Git, Node.js 24 y Python 3. Trabajá desde una rama basada en `main`. Para probar los flujos autenticados, copiá `config.example.js` a `config.js` y usá la URL y la clave publicable de tu proyecto Supabase de desarrollo. La [guía de implementación](docs/implementacion.md) cubre el alta de una instancia independiente.
+Necesitás Git, Node.js 24 y Python 3. Trabajá desde una rama basada en `main`. Para probar los flujos autenticados, creá `config.js` en la raíz con la URL y la clave publicable de tu proyecto Supabase de desarrollo.
+
+```js
+export const supabaseUrl = "https://TU-PROYECTO.supabase.co";
+export const supabasePublishableKey = "sb_publishable_REEMPLAZAR";
+```
+
+La [guía de implementación](docs/implementacion.md) cubre el alta de una instancia independiente.
 
 Desde la raíz del repositorio, prepará una copia servible. Repetí el ensamblado si modificás `index.html` o `views/support.html`.
 
