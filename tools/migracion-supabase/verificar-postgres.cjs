@@ -155,6 +155,55 @@ async function verifyFeedback(db) {
   await db.query('delete from amigo.events where id=$1',[event]);
 }
 
+async function verifyAdminSupport(db) {
+  const page = (status,offset=0) => scalar(db,"select public.amigo_admin_support_page($1,$2)",[status,offset]);
+  const detail = ticketId => scalar(db,"select public.amigo_admin_support_detail($1)",[ticketId]);
+
+  await login(db,newAdmin);
+  assert.deepEqual(await page("open"),{rows:[],has_more:false});
+  await db.exec('reset role');
+  await db.query(`insert into amigo.support_requests (id,user_id,subject,message,status,created_at)
+    select lpad(n::text,32,'0')::uuid,$1,'Prueba '||n,'Detalle '||n,
+      case when n>23 then 'resuelto' when n>20 then 'en revision' else 'pendiente' end,
+      '2026-12-09T00:00:00Z'::timestamptz
+    from generate_series(1,25) n`,[newOwner]);
+
+  await db.exec('set role anon');
+  await assert.rejects(page("open"),/permission denied/);
+  await db.exec('reset role');
+  await login(db,newOwner);
+  await assert.rejects(page("open"),/reservado/);
+  await assert.rejects(detail(id(99)),/reservado/);
+
+  await login(db,newAdmin);
+  const first = await page("open");
+  const last = await page("open",20);
+  assert.equal(first.rows.length,20);
+  assert.equal(first.has_more,true);
+  assert.equal(last.rows.length,3);
+  assert.equal(last.has_more,false);
+  assert.equal(first.rows[0].subject,"Prueba 23");
+  assert.equal(last.rows.at(-1).subject,"Prueba 1");
+  assert.equal(new Set([...first.rows,...last.rows].map(row=>row.id)).size,23);
+  assert.deepEqual(Object.keys(first.rows[0]).sort(),["created_at","id","status","subject"]);
+  for (const [status,count] of [["pendiente",20],["en revision",3],["resuelto",2]]) {
+    const filtered = await page(status);
+    assert.equal(filtered.rows.length,count);
+    assert.equal(filtered.has_more,false);
+    assert.ok(filtered.rows.every(row=>row.status===status));
+  }
+  assert.equal((await page("all",20)).rows.length,5);
+  assert.equal((await detail(first.rows[0].id)).message,"Detalle 23");
+  await assert.rejects(detail(id(99)),/No encontramos/);
+  await assert.rejects(page("unknown"),/inválido/);
+  await db.query("select public.amigo_admin_support($1,'resuelto',null)",[first.rows[0].id]);
+  assert.equal((await page("open",20)).rows.length,2);
+  assert.equal((await page("resuelto")).rows.length,3);
+
+  await db.exec('reset role');
+  await db.query("delete from amigo.support_requests where subject like 'Prueba %'");
+}
+
 async function run() {
   const source = new PGlite({extensions: {pgcrypto}});
   const destination = new PGlite({extensions: {pgcrypto}});
@@ -162,6 +211,7 @@ async function run() {
     await seedAccounts(source, [owner, google, admin], baseline);
     await seedAccounts(destination, [newOwner, newGoogle, newAdmin]);
     await verifyFeedback(destination);
+    await verifyAdminSupport(destination);
     await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at,link_enrollment)
       values ($1,$2,'Sorteo de prueba', current_date+10,current_date-1,now(),true)`, [event, owner]);
     await source.query(`insert into amigo.members (event_id,id,full_name,phone,email,recipient)

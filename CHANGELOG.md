@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.35
+
+- Simplifica los pedidos de soporte de Administración en el celular. Muestra los casos abiertos por defecto, permite filtrar por estado y carga el detalle al desplegar un pedido.
+
 ## v1.18.34
 
 - Agrega una cruz a los avisos emergentes y conserva el cierre automático.

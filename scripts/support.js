@@ -72,7 +72,6 @@ function card(title,detail) {
 const columns = {
   feedback:["Fecha","Origen","Sorteo","Reacción","Comentario"],
   users:["Acciones","ID","Usuario","Correo de contacto","Acceso","Alta","Último ingreso"],
-  support:["Acciones","ID de soporte","Asunto","Estado","Fecha","Solicitante"],
   audit:["ID de auditoría","Acción","Fecha","Usuario"],
   active:["Acciones","ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"],
   history:["ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"]
@@ -203,8 +202,10 @@ function databaseCard(row,refresh,compact) {
   return item;
 }
 
-function ticketCard(ticket) {
-  const item = card(ticket.subject,[statuses[ticket.status],stamp(ticket.created_at),ticket.event].filter(Boolean).join(" · "));
+function ticketCard(ticket,compact) {
+  const item = compact ? build("article") :
+    card(ticket.subject,[statuses[ticket.status],stamp(ticket.created_at),ticket.event].filter(Boolean).join(" · "));
+  if (compact && ticket.event) item.append(build("p","Sorteo relacionado: " + ticket.event));
   if (ticket.id) {
     const reference = build("p","ID de soporte ");
     reference.append(build("code",ticket.id));
@@ -223,6 +224,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
   const revisions = {support:0,admin:0};
   let adminView = null;
   const adminDialog = get("admin");
+  const supportFilter = get("admin-support-status");
   const eventPicker = get("support-event");
   let eventsVersion = "";
   let pickerOffset = 0;
@@ -232,6 +234,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
   async function load(page,openTicket) {
     const revision = ++revisions[page];
     const view = adminView;
+    const adminSupport = page === "admin" && view === "support";
     const offset = offsets[page];
     const target = get(selectors[page]);
     target.setAttribute("aria-busy","true");
@@ -244,13 +247,24 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       const {rows,has_more} = loadsPolicy
         ? {rows:[await rpc("password_policy")],has_more:false}
         : adminFeedback ? await rpc("feedback_admin_page",{p_offset:offset})
+        : adminSupport ? await rpc("admin_support_page",{p_status:supportFilter.value,p_offset:offset})
         : await rpc("panel_page",{p_view:page === "support" ? "my_support" : view,p_offset:offset});
       const states = page === "admin" && view === "users" && rows.length
         ? await rpc("admin_account_states",{p_users:rows.map(row => row.id)}) : {};
       if (revision !== revisions[page]) return;
+      if (adminSupport && !rows.length && offset) {
+        offsets.admin = Math.max(0,offset - 20);
+        return load(page,openTicket);
+      }
       const rendered = rows.map(row => render(page,view,{...row,access:states[row.id]},openTicket));
-      if (!rows.length) target.replaceChildren(build("p","No hay registros en esta página."));
-      else if (page === "admin" && columns[view]) target.replaceChildren(dataTable(columns[view],rendered));
+      if (!rows.length) target.replaceChildren(build("p",adminSupport
+        ? "No hay pedidos para este filtro." : "No hay registros en esta página."));
+      else if (adminSupport) {
+        const list = build("ul");
+        list.className = "admin-support-list";
+        list.append(...rendered);
+        target.replaceChildren(list);
+      } else if (page === "admin" && columns[view]) target.replaceChildren(dataTable(columns[view],rendered));
       else target.replaceChildren(...rendered);
       get(page+"-page").textContent = paginated ? "Página "+(offset / 20 + 1) : "";
       get(page+"-next").disabled = !has_more;
@@ -267,8 +281,49 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     }
   }
 
+  function adminTicket(row,openTicket) {
+    const item = build("li");
+    const disclosure = build("details");
+    const summary = build("summary");
+    const meta = build("span");
+    meta.className = "admin-support-meta";
+    meta.append(build("span",statuses[row.status]),build("time",stamp(row.created_at)));
+    meta.lastChild.dateTime = row.created_at;
+    summary.append(build("strong",row.subject),meta);
+    const content = build("div");
+    content.className = "admin-support-content";
+    disclosure.append(summary,content);
+    item.append(disclosure);
+    const revision = revisions.admin;
+    let loading = false;
+    let loaded = false;
+    disclosure.addEventListener("toggle",async () => {
+      if (!disclosure.open || loading || loaded || revision !== revisions.admin) return;
+      loading = true;
+      content.setAttribute("aria-busy","true");
+      content.replaceChildren(build("p","Cargando pedido…"));
+      try {
+        const ticket = await rpc("admin_support_detail",{p_id:row.id});
+        if (revision !== revisions.admin) return;
+        meta.firstChild.textContent = statuses[ticket.status];
+        content.replaceChildren(conversation("admin",{...row,...ticket}));
+        loaded = true;
+      } catch (error) {
+        if (revision === revisions.admin) {
+          content.replaceChildren(build("p","No se pudo cargar el detalle. Cerrá el pedido y volvé a abrirlo."));
+          feedback(errorText(error),"error",error);
+        }
+      } finally {
+        loading = false;
+        content.removeAttribute("aria-busy");
+      }
+    });
+    disclosure.open = row.id === openTicket;
+    return item;
+  }
+
   function conversation(page,row,openTicket) {
-    const item = ticketCard(row);
+    const item = ticketCard(row,page === "admin");
     const detail = build("details");
     detail.append(build("summary","Conversación"));
     const messages = build("div");
@@ -310,10 +365,13 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       labeled(form,"Estado",state);
       labeled(form,"Nueva respuesta para el usuario",reply,"Opcional. Hasta 2000 caracteres.");
       submit(form,"Guardar revisión",action,async () => {
+        const revision = revisions.admin;
         await rpc("admin_support",{p_id:row.id,p_status:state.value,p_response:reply.value.trim()});
         void refreshSupportCount();
-        await load(page,row.id);
-        feedback("Pedido actualizado.","success");
+        if (revision === revisions.admin) {
+          await load(page,row.id);
+          feedback("Pedido actualizado.","success");
+        }
       });
     } else {
       reply.required = true;
@@ -327,7 +385,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       });
     }
     detail.append(messages,centeredActions(more),form);
-    detail.open = row.id === openTicket;
+    detail.open = page !== "admin" && row.id === openTicket;
     if (row.has_attachment) {
       const attachment = build("button","Descargar captura");
       attachment.type = "button";
@@ -458,11 +516,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       cells:[stamp(row.created_at),row.source === "draw" ? "Sorteo" : "Perfil",
         row.title || "—",reactions[row.rating - 1],row.comment || "—"]
     };
-    if (view === "support") return {
-      cells:[build("code",row.id),row.subject,statuses[row.status],stamp(row.created_at),actorBadge(row.author || "Cuenta eliminada",row.author_avatar)],
-      controls:[conversation(page,row,openTicket)],
-      expanded:row.id === openTicket
-    };
+    if (view === "support") return adminTicket(row,openTicket);
     if (view === "database") return databaseCard(row,() => load("admin"),
       button => {
         if (!confirm("¿Ejecutar VACUUM FULL en la base de datos? Las tablas procesadas se bloquearán temporalmente.")) return;
@@ -685,10 +739,18 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       });
     }
   }
+  supportFilter.addEventListener("change",() => {
+    if (adminView !== "support" || !adminDialog.open) return;
+    offsets.admin = 0;
+    get("admin-results").replaceChildren();
+    load("admin");
+  });
   for (const option of get("admin-dashboard").querySelectorAll("[data-admin-view]")) {
     option.addEventListener("click",() => {
       adminView = option.dataset.adminView;
       offsets.admin = 0;
+      supportFilter.value = "open";
+      get("admin-support-filter").hidden = adminView !== "support";
       get("admin-title").textContent = option.textContent;
       adminDialog.showModal();
       load("admin");
@@ -696,6 +758,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
   }
   adminDialog.addEventListener("close",() => {
     revisions.admin++;
+    get("admin-support-filter").hidden = true;
     get("admin-results").replaceChildren();
   });
 

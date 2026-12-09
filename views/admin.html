@@ -15,6 +15,16 @@
 <dialog id="admin" hidden aria-labelledby="admin-title">
 <div class="dialog-heading"><h2 id="admin-title" tabindex="-1">Administración</h2><button id="close-admin" type="button" class="secondary" aria-label="Cerrar administración">×</button></div>
 
+<div id="admin-support-filter" hidden>
+<label for="admin-support-status">Estado de los pedidos</label>
+<select id="admin-support-status">
+<option value="open" selected>Abiertos</option>
+<option value="pendiente">Pendientes</option>
+<option value="en revision">En revisión</option>
+<option value="resuelto">Resueltos</option>
+<option value="all">Todos</option>
+</select>
+</div>
 <div id="admin-results"></div>
 <div class="panel-pagination" role="group" aria-label="Paginación"><button id="admin-prev" type="button" class="secondary">Anterior</button><span id="admin-page" aria-live="polite"></span><button id="admin-next" type="button" class="secondary">Siguiente</button></div>
 </dialog>
