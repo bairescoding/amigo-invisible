@@ -1,7 +1,7 @@
-import { createErrorReporter, isConnectionError, validationError } from "./error-support.js?v=1.18.30";
-import { createNotifier } from "./notifications.js?v=1.18.26";
-import { setupSupport } from "./support.js?v=1.18.26";
-import { setupOpinion } from "./opinion.js?v=1.18.26";
+import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.31";
+import { createNotifier } from "./notifications.js?v=1.18.31";
+import { setupSupport } from "./support.js?v=1.18.31";
+import { setupOpinion } from "./opinion.js?v=1.18.31";
 import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
@@ -214,22 +214,16 @@ const errorLocations = {
   "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
 };
 let reportError;
-function reportVisibleError(message,dialog) {
+class InputValidationError extends Error {}
+function reportVisibleError(message,dialog,error) {
+  if (error === false || error instanceof InputValidationError) return;
   const screen = location.hash.slice(1);
   const area = dialog && Object.hasOwn(errorLocations,dialog.id) ? errorLocations[dialog.id]
     : signedIn && Object.hasOwn(errorLocations,screen) ? errorLocations[screen]
     : signedIn ? "Mis sorteos" : "Portada";
-  reportError?.(message,area);
+  reportError?.(errorDiagnostic(message,error),area);
 }
 const feedback = createNotifier(el("site-notice"),reportVisibleError);
-let validationReported = false;
-document.addEventListener("invalid",event => {
-  const field = event.target;
-  if (validationReported || !field.getClientRects().length) return;
-  validationReported = true;
-  queueMicrotask(() => { validationReported = false; });
-  reportVisibleError(validationError(field),field.closest("dialog"));
-},true);
 const shiftDate = (date,days) => new Date(dateTime(date) + days * ms).toISOString().slice(0,10);
 function validCreateDates(close,gift,today) {
   return Boolean(close && gift && close > today && close < gift);
@@ -329,7 +323,7 @@ try {
   );
   const rpc = async (name,args) => {
     const {data,error} = await client.rpc("amigo_" + name,args);
-    if (error) throw error;
+    if (error) throw Object.assign(error,{operation:"rpc_" + name});
     return data;
   };
 
@@ -575,7 +569,7 @@ try {
     self.addEventListener("click",() => {
       if (saving) return;
       if (!editor.hidden) {
-        feedback("Confirmá o cancelá la persona que estás cargando antes de inscribirte.","error");
+        feedback("Confirmá o cancelá la persona que estás cargando antes de inscribirte.","error",false);
         return;
       }
       const revision = editorRevision;
@@ -595,7 +589,7 @@ try {
       const phone = field("phone").value.trim();
       const errors = enrollmentErrors(name,phone,email).filter(key => key !== "phone" || phone);
       if (errors.length || (email.endsWith(".invalid") && email !== selected?.email)) {
-        throw new Error(enrollmentMessages[errors[0] ?? "email"]);
+        throw new InputValidationError(enrollmentMessages[errors[0] ?? "email"]);
       }
       await save(selected,{name,email,phone});
     }));
@@ -876,10 +870,10 @@ try {
         eye.hidden = true;
         rain = celebrate();
         timer = setTimeout(() => closeReveal(),10000);
-      } catch {
+      } catch (error) {
         if (!active) return;
         closeReveal();
-        feedback("No pudimos mostrar la asignación. Volvé a intentar.","error");
+        feedback("No pudimos mostrar la asignación. Volvé a intentar.","error",error);
       }
     });
     box.append(eye,caption);
@@ -980,7 +974,7 @@ try {
       calendarMonth = null;
       el("participants").hidden = true;
       eventFromList = true;
-      loadEvent().catch(problem => feedback(errorText(problem),"error"));
+      loadEvent().catch(problem => feedback(errorText(problem),"error",problem));
       void opinion.check();
     });
 
@@ -1072,7 +1066,7 @@ try {
     drawOffset = 0;
     changingPage = false;
     listRequest++;
-    loadMine().catch(problem => feedback(errorText(problem),"error"));
+    loadMine().catch(problem => feedback(errorText(problem),"error",problem));
   };
   for (const view of drawViews) {
     for (const [direction,delta] of [["prev",-pageSize],["next",pageSize]]) {
@@ -1080,7 +1074,7 @@ try {
         if (changingPage) return;
         changingPage = true;
         try { await loadMine(Math.max(0,drawOffset+delta)); }
-        catch (problem) { feedback(errorText(problem),"error"); }
+        catch (problem) { feedback(errorText(problem),"error",problem); }
         finally { changingPage = false; }
       });
     }
@@ -1108,6 +1102,10 @@ try {
       .find(Boolean) ?? null;
   }
 
+  function permissionHttpCode(status) {
+    return status === 401 ? "unauthorized" : status === 403 ? "forbidden" : undefined;
+  }
+
   function errorText(error) {
     if (error.code === "PGRST202") return "El servicio de sorteos todavía no está configurado.";
     const field = enrollmentField(error);
@@ -1115,18 +1113,18 @@ try {
     if (error.code === "23514" || error.code === "23502") {
       return "Un dato no pasó la validación. Revisá los campos y, si el aviso continúa, contactá a Soporte.";
     }
-    if (error.code === "42501" || error.code === "PGRST301") return "Tu sesión no tiene permiso para esta acción. Volvé a iniciar sesión.";
+    if (["42501","PGRST301","PGRST302","PGRST303"].includes(error.code)) return "Tu sesión no tiene permiso para esta acción. Volvé a iniciar sesión.";
     if (isConnectionError(error.message) || ["PGRST000","PGRST001","PGRST002","PGRST003","08000","08001","08003","08004","08006","57P01","57P02","57P03"].includes(error.code)) {
       return "No pudimos conectar con el servidor. Revisá tu conexión y volvé a intentar.";
     }
-    return error.code === "P0001" || !error.code && error instanceof Error
+    return error.operation === "edge_compact_database" || error.code === "P0001" || !error.code && error instanceof Error
       ? error.message : "No pudimos completar la operación. Volvé a intentar.";
   }
   async function action(button, work) {
     if (button.disabled) return;
     button.disabled = true;
     feedback("");
-    try { await work(); } catch (error) { feedback(errorText(error),"error"); }
+    try { await work(); } catch (error) { feedback(errorText(error),"error",error); }
     finally { button.disabled = false; }
   }
 
@@ -1144,7 +1142,7 @@ try {
     const button = event.submitter;
 
     if (!code) {
-      feedback("Ingresá los 12 caracteres del código del sorteo.","error");
+      feedback("Ingresá los 12 caracteres del código del sorteo.","error",false);
       return;
     }
     if (button.disabled) return;
@@ -1155,7 +1153,7 @@ try {
       }
       location.assign(eventLink(code));
     } catch (error) {
-      feedback(errorText(error),"error");
+      feedback(errorText(error),"error",error);
     } finally {
       button.disabled = false;
     }
@@ -1184,15 +1182,15 @@ try {
       const linked = el("link-enrollment").checked;
       const fixed = !linked && el("mode").value === "fixed";
       if (draftEditor.hasPending() || draftEditor.isSaving()) {
-        throw new Error("Confirmá o cancelá la persona que estás cargando antes de crear el sorteo.");
+        throw new InputValidationError("Confirmá o cancelá la persona que estás cargando antes de crear el sorteo.");
       }
       const capacity = Number(el("cap").value);
-      if (!validCreateDates(close,gift,localDate())) throw new Error("Elegí un cierre posterior a hoy y anterior a la entrega.");
+      if (!validCreateDates(close,gift,localDate())) throw new InputValidationError("Elegí un cierre posterior a hoy y anterior a la entrega.");
       if (fixed && (!Number.isInteger(capacity) || capacity < 2 || capacity > 50)) {
-        throw new Error("Ingresá un cupo de 2 a 50 personas.");
+        throw new InputValidationError("Ingresá un cupo de 2 a 50 personas.");
       }
       if (fixed && draftPeople.length > capacity) {
-        throw new Error("La lista de participantes supera el cupo del sorteo.");
+        throw new InputValidationError("La lista de participantes supera el cupo del sorteo.");
       }
       const id = await rpc("create_with_people",{
         p_title:el("title").value, p_gift:gift, p_close:close,
@@ -1363,7 +1361,9 @@ try {
   });
 
   const pendingKey = "amigo-invitation";
-  const oauthError = params.has("error") || new URLSearchParams(location.hash.slice(1)).has("error");
+  const oauthParams = new URLSearchParams(location.hash.slice(1));
+  const oauthError = params.has("error") || oauthParams.has("error");
+  const oauthCode = params.get("error_code") ?? oauthParams.get("error_code");
   const {data,error} = await client.auth.getSession();
   if (params.has("code") || oauthError) {
     const pending = sessionStorage.getItem(pendingKey);
@@ -1472,9 +1472,10 @@ try {
 
   async function saveProfile(removeAvatar) {
     const {data:{user},error} = await client.auth.getUser();
-    if (error || !user || user.id !== currentUser) throw new Error("Volvé a iniciar sesión.");
+    if (error) throw Object.assign(error,{operation:"auth_get_user"});
+    if (!user || user.id !== currentUser) throw new Error("Volvé a iniciar sesión.");
     const displayName = el("profile-display").value.trim();
-    if (!displayName) throw new Error("Ingresá un nombre para mostrar.");
+    if (!displayName) throw new InputValidationError("Ingresá un nombre para mostrar.");
     const emailField = el("profile-contact");
     if (!emailField.reportValidity()) return;
     const contactEmail = emailField.value.trim().toLowerCase();
@@ -1486,8 +1487,8 @@ try {
       emailField.focus();
       throw new Error("Ese correo ya está asociado a otra cuenta.");
     }
-    if (writeError?.code === "23514") throw new Error("Ingresá un correo de contacto válido.");
-    if (writeError) throw writeError;
+    if (writeError?.code === "23514") throw new InputValidationError("Ingresá un correo de contacto válido.");
+    if (writeError) throw Object.assign(writeError,{operation:"profile_update"});
     if (currentUser !== user.id) return;
     profile = {display_name:displayName,avatar,contact_email:contactEmail};
     el("avatar-file").value = "";
@@ -1550,7 +1551,10 @@ try {
         in_progress:"Ya hay una compactación en curso. Esperá y actualizá la medición.",
         interrupted:"PostgreSQL interrumpió la compactación por tiempo de espera o un bloqueo. Actualizá la medición antes de volver a intentar."
       };
-      throw new Error(messages[response?.code] || "No pudimos confirmar la compactación. Actualizá la medición antes de volver a intentar.");
+      const problem = new Error(messages[response?.code] || "No pudimos confirmar la compactación. Actualizá la medición antes de volver a intentar.");
+      throw Object.assign(problem,{
+        code:response?.code ?? permissionHttpCode(error.context?.status),operation:"edge_compact_database"
+      });
     }
     if (data?.code !== "completed" || !Number.isFinite(data.before) || !Number.isFinite(data.after)) {
       throw new Error("No pudimos confirmar el resultado. Actualizá la medición.");
@@ -1636,12 +1640,16 @@ try {
       renderProfile(session.user,null);
       profileLoad = new Promise(resolve => setTimeout(resolve,0))
         .then(() => loadProfile(session.user))
-        .catch(problem => feedback(errorText(problem),"error"));
+        .catch(problem => feedback(errorText(problem),"error",problem));
     }
     el("open-login").hidden = signedIn;
     if (signedIn && loginDialog.open) loginDialog.close();
     el("google-logout").hidden = !signedIn;
-    if (!signedIn && (oauthError || error)) feedback("No se pudo completar el acceso. Volvé a intentar.","error");
+    if (!signedIn && (oauthError || error)) {
+      const diagnostic = error ? Object.assign(error,{operation:"auth_get_session"}) :
+        {code:oauthCode,operation:"auth_google_callback"};
+      feedback("No se pudo completar el acceso. Volvé a intentar.","error",diagnostic);
+    }
     if (signedIn) setTimeout(() => {
       if (!signedIn) return;
       const user = currentUser;
@@ -1653,7 +1661,7 @@ try {
         el("admin-link").hidden = !adminAllowed;
         showDrawView();
       }).catch(() => {});
-      loadEvent().catch(problem => feedback(errorText(problem),"error"));
+      loadEvent().catch(problem => feedback(errorText(problem),"error",problem));
     },0);
   }
   refreshSession(data.session);
@@ -1687,7 +1695,7 @@ try {
     const username = el("login-username").value.trim().toLowerCase();
     const password = el("login-password").value;
     if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)) {
-      feedback("Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.","error");
+      feedback("Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.","error",false);
       return;
     }
     const temporary = !isRegistration && /^AI-[a-f0-9]{40}$/.test(password);
@@ -1700,11 +1708,11 @@ try {
     const changingPassword = !el("temporary-password-fields").hidden;
     const nextPassword = el("temporary-new-password").value;
     if (changingPassword && nextPassword !== el("temporary-repeat-password").value) {
-      feedback("Las contraseñas nuevas no coinciden.","error");
+      feedback("Las contraseñas nuevas no coinciden.","error",false);
       return;
     }
     if ((isRegistration || changingPassword) && new TextEncoder().encode(changingPassword ? nextPassword : password).length > 72) {
-      feedback("Elegí una contraseña más corta.","error");
+      feedback("Elegí una contraseña más corta.","error",false);
       return;
     }
     action(event.submitter,async () => {
@@ -1722,7 +1730,11 @@ try {
               weak_password:el("password-policy-hint").textContent,
               invalid_input:"Revisá el nombre de usuario, el correo y las contraseñas."
             };
-            throw new Error(messages[result?.code] || "No pudimos crear la cuenta. Volvé a intentar.");
+            if (messages[result?.code]) throw new InputValidationError(messages[result.code]);
+            feedback("No pudimos crear la cuenta. Volvé a intentar.","error",{
+              message:error?.message,code:result?.code ?? permissionHttpCode(error?.context?.status),operation:"edge_register_user"
+            });
+            return;
           }
           setLoginMode(false);
           el("login-username").value = username;
@@ -1733,7 +1745,7 @@ try {
             const changed = await rpc("finish_password_reset",{
               p_username:username,p_temporary:password,p_password:nextPassword
             });
-            if (!changed) throw new Error("La contraseña temporal no es válida o ya venció. Consultá a administración.");
+            if (!changed) throw new InputValidationError("La contraseña temporal no es válida o ya venció. Consultá a administración.");
             setTemporaryPasswordMode(false);
             el("password-policy-hint").hidden = true;
             el("email-submit").textContent = "Iniciar sesión";
@@ -1741,9 +1753,13 @@ try {
           }
           const {error} = await client.auth.signInWithPassword({email:username+usernameDomain,
             password:changingPassword ? nextPassword : password});
-          if (error) throw new Error(error.code === "user_banned" ? "El ingreso a esta cuenta está deshabilitado." :
-            changingPassword ? "Contraseña actualizada. Volvé a ingresar con tu contraseña nueva." :
-            "No pudimos iniciar sesión. Revisá el usuario y la contraseña.");
+          if (error) {
+            const message = error.code === "user_banned" ? "El ingreso a esta cuenta está deshabilitado." :
+              changingPassword ? "Contraseña actualizada. Volvé a ingresar con tu contraseña nueva." :
+              "No pudimos iniciar sesión. Revisá el usuario y la contraseña.";
+            if (error.code === "invalid_credentials") throw new InputValidationError(message);
+            feedback(message,"error",Object.assign(error,{operation:"auth_password_login"}));
+          }
         }
       } finally { switchMode.disabled = false; }
     });
@@ -1754,12 +1770,12 @@ try {
     const {error: signInError} = await client.auth.signInWithOAuth({
       provider:"google",options:{redirectTo:root.href}
     });
-    if (signInError) throw signInError;
+    if (signInError) throw Object.assign(signInError,{operation:"auth_google_login"});
   }));
   el("google-logout").addEventListener("click",() => action(el("google-logout"),async () => {
     const key = activityKey;
     const {error: signOutError} = await client.auth.signOut({scope:"local"});
-    if (signOutError) throw signOutError;
+    if (signOutError) throw Object.assign(signOutError,{operation:"auth_logout"});
     if (key) localStorage.removeItem(key);
   }));
   setInterval(() => { if (!document.hidden) void refreshSupportCount(); },30000);

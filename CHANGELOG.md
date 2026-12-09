@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.31
+
+- Conserva los avisos de validación sin crear pedidos automáticos y agrega la operación y el código sanitizado a los reportes de permisos.
+
 ## v1.18.30
 
 - Supabase vuelve a sanitizar los diagnósticos antes de guardarlos y descarta errores de conexión. Los reportes anónimos conservan el máximo de 120 por 10 minutos y suman un cupo global de 480 por 24 horas, sin registrar IPs.

@@ -64,7 +64,7 @@ export function setupOpinion({rpc,getUser,notify,errorText,reportVisibleError}) 
     } catch (error) {
       if (active === entry) {
         status.textContent = errorText(error);
-        reportVisibleError(status.textContent,dialog);
+        reportVisibleError(status.textContent,dialog,error);
       }
     } finally {
       if (active === entry) {

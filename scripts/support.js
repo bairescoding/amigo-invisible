@@ -248,7 +248,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     } catch (error) {
       if (revision === revisions[page]) {
         target.replaceChildren();
-        feedback(errorText(error),"error");
+        feedback(errorText(error),"error",error);
       }
     } finally {
       if (revision === revisions[page]) {
@@ -287,7 +287,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     }
     more.addEventListener("click",() => action(more,loadMessages));
     detail.addEventListener("toggle",() => {
-      if (detail.open && !loaded) loadMessages().catch(error => feedback(errorText(error),"error"));
+      if (detail.open && !loaded) loadMessages().catch(error => feedback(errorText(error),"error",error));
     });
     const form = build("form");
     form.className = "nested support-reply";

@@ -14,7 +14,7 @@ export function createNotifier(notice,onError) {
     if (notice.hidePopover && notice.matches(":popover-open")) notice.hidePopover();
     notice.hidden = true;
   }
-  return (text,type = "info") => {
+  return (text,type = "info",error) => {
     dismiss();
     if (!text) return;
     const style = types[type];
@@ -28,6 +28,6 @@ export function createNotifier(notice,onError) {
     notice.hidden = false;
     notice.showPopover?.();
     timer = setTimeout(dismiss,style.time);
-    if (type === "error") onError?.(text,dialogs[dialogs.length - 1]);
+    if (type === "error") onError?.(text,dialogs[dialogs.length - 1],error);
   };
 }

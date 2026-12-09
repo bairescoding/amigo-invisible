@@ -35,9 +35,16 @@ export function createErrorReporter({url,key,getSession,getVersion,onCreated,sen
   };
 }
 
-export function validationError(field) {
-  if (field.validity.customError) return "Los valores ingresados no coinciden o requieren una corrección.";
-  if (field.validity.valueMissing) return "Falta completar un campo obligatorio.";
-  if (field.validity.typeMismatch || field.validity.patternMismatch) return "Un campo tiene un formato inválido.";
-  return "Un campo no cumple con la longitud o el rango permitido.";
+const permissionCodes = new Set([
+  "42501","PGRST301","PGRST302","PGRST303","bad_jwt","no_authorization",
+  "session_expired","session_not_found","access_denied","user_banned","forbidden","unauthorized"
+]);
+
+export function errorDiagnostic(message,error) {
+  if (isConnectionError(error?.message)) return "";
+  if (!permissionCodes.has(error?.code)) return message;
+  // La operación proviene del código de la aplicación, nunca del mensaje remoto.
+  const operation = /^[a-z][a-z0-9_-]{0,63}$/.test(error.operation ?? "")
+    ? error.operation.replace(/[_-]/g," ") : "desconocida";
+  return message + " Operación: " + operation + ". Código: " + error.code + ".";
 }
