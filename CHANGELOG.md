@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.36
+
+- Adapta a celulares los listados de usuarios, sorteos, opiniones y acciones. Muestra el avatar de cada usuario y oculta la paginación cuando solo hay una página.
+
 ## v1.18.35
 
 - Simplifica los pedidos de soporte de Administración en el celular. Muestra los casos abiertos por defecto, permite filtrar por estado y carga el detalle al desplegar un pedido.

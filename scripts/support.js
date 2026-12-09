@@ -76,6 +76,14 @@ const columns = {
   active:["Acciones","ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"],
   history:["ID del sorteo","Sorteo","Código del sorteo","Estado","Inscriptos","Cierre","Entrega"]
 };
+const emptyAdminLists = {
+  support:"No hay pedidos para este filtro.",
+  feedback:"Todavía no hay opiniones.",
+  users:"No hay usuarios registrados.",
+  audit:"Todavía no hay acciones registradas.",
+  active:"No hay sorteos vigentes.",
+  history:"Todavía no hay sorteos históricos."
+};
 function dataTable(headers,rows) {
   const scroll = build("div");
   scroll.className = "admin-table-scroll";
@@ -90,30 +98,59 @@ function dataTable(headers,rows) {
     head.append(cell);
   }
   const body = table.createTBody();
-  for (const {cells,controls,expanded = false} of rows) {
+  for (const {cells,controls = [],mobile} of rows) {
     const row = body.insertRow();
+    const fields = headers.slice(headers.length - cells.length);
     cells.forEach(value => {
-      const cell = row.insertCell();
-      cell.append(value instanceof Node ? value : document.createTextNode(value ?? "—"));
+      row.insertCell().append(value instanceof Node ? value : document.createTextNode(value ?? "—"));
     });
-    if (!controls) continue;
-    const button = build("button","Gestionar");
-    button.type = "button";
-    button.className = "secondary";
-    button.setAttribute("aria-expanded",String(expanded));
-    row.insertCell(0).append(button);
+    const summary = build("button");
+    summary.type = "button";
+    summary.className = "admin-mobile-summary";
+    const [title,...meta] = mobile;
+    const summaryText = build("span");
+    summaryText.append(typeof title === "string" ? build("strong",title) : title,build("small",meta.join(" · ")));
+    summary.append(summaryText,build("span","›"));
+    summary.lastChild.setAttribute("aria-hidden","true");
+    const mobileCell = row.insertCell();
+    mobileCell.className = "admin-mobile-cell";
+    mobileCell.colSpan = headers.length;
+    mobileCell.append(summary);
+
     const editor = body.insertRow();
-    editor.hidden = !expanded;
+    editor.hidden = true;
+    if (!controls.length) editor.className = "admin-mobile-detail-row";
     const area = editor.insertCell();
     area.colSpan = headers.length;
-    area.append(...controls);
-    button.addEventListener("click",() => {
-      editor.hidden = !editor.hidden;
-      button.setAttribute("aria-expanded",String(!editor.hidden));
-      area.querySelectorAll("details").forEach(detail => {
-        if (editor.hidden || controls.length === 1) detail.open = !editor.hidden;
-      });
+    area.id = "admin-row-detail-" + body.rows.length;
+    const mobileFields = build("dl");
+    mobileFields.className = "admin-mobile-fields";
+    cells.forEach((value,index) => {
+      const description = build("dd");
+      description.append(value instanceof Node ? value.cloneNode(true) : document.createTextNode(value ?? "—"));
+      mobileFields.append(build("dt",fields[index]),description);
     });
+    area.append(mobileFields,...controls);
+
+    const toggles = [summary];
+    if (controls.length) {
+      const button = build("button","Gestionar");
+      button.type = "button";
+      button.className = "secondary";
+      row.insertCell(0).append(button);
+      toggles.push(button);
+    }
+    for (const toggle of toggles) {
+      toggle.setAttribute("aria-expanded","false");
+      toggle.setAttribute("aria-controls",area.id);
+      toggle.addEventListener("click",() => {
+        editor.hidden = !editor.hidden;
+        for (const trigger of toggles) trigger.setAttribute("aria-expanded",String(!editor.hidden));
+        area.querySelectorAll("details").forEach(detail => {
+          if (editor.hidden || controls.length === 1) detail.open = !editor.hidden;
+        });
+      });
+    }
   }
   scroll.append(table);
   return scroll;
@@ -167,8 +204,8 @@ function avatarIcon(name,avatar) {
   }
   return initials;
 }
-function actorBadge(name,avatar) {
-  const badge = build("p");
+function actorBadge(name,avatar,tag = "p") {
+  const badge = build(tag);
   badge.className = "admin-actor";
   badge.append(avatarIcon(name,avatar),build("span",name));
   return badge;
@@ -239,6 +276,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     const target = get(selectors[page]);
     target.setAttribute("aria-busy","true");
     const paginated = page !== "admin" || !["database","security","backup"].includes(view);
+    const adminPagination = get("admin-pagination");
+    if (page === "admin") adminPagination.hidden = !paginated || offset === 0;
     get(page+"-prev").hidden = get(page+"-next").hidden = !paginated;
     get(page+"-prev").disabled = get(page+"-next").disabled = true;
     try {
@@ -257,8 +296,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         return load(page,openTicket);
       }
       const rendered = rows.map(row => render(page,view,{...row,access:states[row.id]},openTicket));
-      if (!rows.length) target.replaceChildren(build("p",adminSupport
-        ? "No hay pedidos para este filtro." : "No hay registros en esta página."));
+      if (!rows.length) target.replaceChildren(build("p",page === "admin"
+        ? emptyAdminLists[view] || "No hay registros en esta página." : "No hay registros en esta página."));
       else if (adminSupport) {
         const list = build("ul");
         list.className = "admin-support-list";
@@ -268,6 +307,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       else target.replaceChildren(...rendered);
       get(page+"-page").textContent = paginated ? "Página "+(offset / 20 + 1) : "";
       get(page+"-next").disabled = !has_more;
+      if (page === "admin") adminPagination.hidden = !paginated || (offset === 0 && !has_more);
     } catch (error) {
       if (revision === revisions[page]) {
         target.replaceChildren();
@@ -512,10 +552,15 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
 
   function render(page,view,row,openTicket) {
     if (page === "support") return conversation(page,row,openTicket);
-    if (view === "feedback") return {
-      cells:[stamp(row.created_at),row.source === "draw" ? "Sorteo" : "Perfil",
-        row.title || "—",reactions[row.rating - 1],row.comment || "—"]
-    };
+    if (view === "feedback") {
+      const source = row.source === "draw" ? "Sorteo" : "Perfil";
+      const reaction = reactions[row.rating - 1] || "—";
+      const date = stamp(row.created_at);
+      return {
+        cells:[date,source,row.title || "—",reaction,row.comment || "—"],
+        mobile:[reaction + " " + (row.title || source),date]
+      };
+    }
     if (view === "support") return adminTicket(row,openTicket);
     if (view === "database") return databaseCard(row,() => load("admin"),
       button => {
@@ -553,8 +598,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     }
     if (view === "users") {
       const nameLabel = row.name || row.username || "Cuenta";
+      const accessLabel = row.access?.blocked ? row.method + " · Deshabilitado" : row.method;
       const cells = [build("code",row.id),actorBadge(nameLabel,row.avatar),
-        row.contact_email || "Sin correo",row.access?.blocked ? row.method + " · Deshabilitado" : row.method,stamp(row.created_at),stamp(row.last_sign_in_at)];
+        row.contact_email || "Sin correo",accessLabel,stamp(row.created_at),stamp(row.last_sign_in_at)];
+      const mobile = [actorBadge(nameLabel,row.avatar,"span"),accessLabel];
       const edit = build("details");
       edit.append(build("summary","Editar usuario y correo"));
       const profileForm = build("form");
@@ -582,7 +629,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       });
       edit.append(profileForm);
       const controls = [edit];
-      if (!row.access || row.access.protected) return {cells,controls};
+      if (!row.access || row.access.protected) return {cells,controls,mobile};
       const access = build("form");
       access.className = "nested";
       const blocked = row.access.blocked;
@@ -617,7 +664,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         details.append(form);
         controls.push(details);
       }
-      return {cells,controls};
+      return {cells,controls,mobile};
     }
     if (view === "audit") {
       const reference = build("div");
@@ -628,13 +675,18 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         target.append(build("code",row.target));
         reference.append(target);
       }
-      return {cells:[reference,auditLabels[row.action] || row.action,stamp(row.at),
-        actorBadge(row.actor || "Sistema",row.actor_avatar)]};
+      const label = auditLabels[row.action] || row.action;
+      const actor = row.actor || "Sistema";
+      const date = stamp(row.at);
+      return {cells:[reference,label,date,actorBadge(actor,row.actor_avatar)],mobile:[label,actor,date]};
     }
 
-    const cells = [build("code",row.id),row.title,row.join_code ? build("code",row.join_code) : "—",row.drawn ? "Realizado" : "Pendiente",String(row.count),
-      displayDate(row.close_date),displayDate(row.gift_date)];
-    if (view !== "active") return {cells};
+    const status = row.drawn ? "Realizado" : "Pendiente";
+    const giftDate = displayDate(row.gift_date);
+    const mobile = [row.title,status,"Entrega " + giftDate];
+    const cells = [build("code",row.id),row.title,row.join_code ? build("code",row.join_code) : "—",status,String(row.count),
+      displayDate(row.close_date),giftDate];
+    if (view !== "active") return {cells,mobile};
     const deletion = build("details");
     deletion.append(build("summary","Eliminar sorteo"));
     const deleteForm = build("form");
@@ -706,7 +758,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       feedback("Sorteo actualizado.","success");
     });
     details.append(form);
-    return {cells,controls:[details,deletion]};
+    return {cells,controls:[details,deletion],mobile};
   }
 
   get("support-form").addEventListener("submit",event => {
