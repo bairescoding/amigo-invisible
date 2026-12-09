@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.19
+
+- Separa la vista de Soporte y la ensambla al publicar el sitio.
+- Organiza las guías de implementación y contribución, y agrega formularios y bienvenida en GitHub.
+
 ## v1.18.18
 
 - Mueve «Compartinos tu opinión» al menú Mi cuenta, justo arriba de «Cerrar sesión».
