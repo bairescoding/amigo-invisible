@@ -1,6 +1,6 @@
 export const reactions = ["😞","😐","🙂","😍"];
 
-export function setupOpinion({rpc,getUser,notify,errorText}) {
+export function setupOpinion({rpc,getUser,notify,errorText,reportVisibleError}) {
   const get = id => document.getElementById(id);
   const dialog = get("opinion-dialog");
   const form = get("opinion-form");
@@ -62,7 +62,10 @@ export function setupOpinion({rpc,getUser,notify,errorText}) {
       dialog.close();
       notify(message,"success");
     } catch (error) {
-      if (active === entry) status.textContent = errorText(error);
+      if (active === entry) {
+        status.textContent = errorText(error);
+        reportVisibleError(status.textContent,dialog);
+      }
     } finally {
       if (active === entry) {
         entry.busy = false;

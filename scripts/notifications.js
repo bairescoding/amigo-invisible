@@ -4,7 +4,7 @@ const types = {
   error: {title:"Error",icon:"!",time:8000}
 };
 
-export function createNotifier(notice) {
+export function createNotifier(notice,onError) {
   const icon = notice.querySelector(".notice-icon");
   const heading = notice.querySelector("strong");
   const message = notice.querySelector("p");
@@ -28,5 +28,6 @@ export function createNotifier(notice) {
     notice.hidden = false;
     notice.showPopover?.();
     timer = setTimeout(dismiss,style.time);
+    if (type === "error") onError?.(text,dialogs[dialogs.length - 1]);
   };
 }

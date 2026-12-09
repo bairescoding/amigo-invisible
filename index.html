@@ -13,7 +13,7 @@
 <!-- seo: pages-url -->
 <link rel="stylesheet" href="./styles/base.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
-<link rel="stylesheet" href="./styles/viewport.css?v=1.18.21">
+<link rel="stylesheet" href="./styles/viewport.css?v=1.18.25">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
 <link rel="stylesheet" href="./styles/event.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.4.7-avisos">
@@ -37,6 +37,7 @@
 <button type="button" id="open-login" hidden><span class="ui-icon icon-enter" aria-hidden="true">↪</span>Iniciar sesión</button>
 <a id="support-link" href="#support" aria-label="Soporte" title="Soporte">
 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zm16 0h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 0 2-2zm0 3v1a4 4 0 0 1-4 4h-4"/></svg>
+<span id="support-count" aria-hidden="true" hidden></span>
 </a>
 <details id="account-menu" class="account-menu" hidden>
 <summary aria-label="Mi cuenta"><img id="header-avatar" class="avatar" alt="" hidden><span id="header-initial" class="avatar" aria-hidden="true"></span><span class="account-chevron" aria-hidden="true"></span></summary>
@@ -342,14 +343,14 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.24">v1.18.24</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.25">v1.18.25</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.24</h2>
+<h2>v1.18.25</h2>
 <ul>
 <li>Separa Administración en una vista independiente y mejora el ensamblado de las vistas sin cambiar su funcionamiento.</li>
 </ul>
@@ -395,6 +396,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.21"></script>
+<script type="module" src="./scripts/app.js?v=1.18.25"></script>
 </body>
 </html>

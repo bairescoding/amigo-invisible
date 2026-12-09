@@ -202,11 +202,13 @@ function ticketCard(ticket) {
     item.append(reference);
   }
   if (ticket.author) item.append(actorBadge(ticket.author,ticket.author_avatar));
-  item.append(build("p",ticket.message));
+  const message = build("p",ticket.message);
+  message.className = "support-message";
+  item.append(message);
   return item;
 }
 
-export function setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase}) {
+export function setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase,refreshSupportCount}) {
   const selectors = {support:"support-tickets",admin:"admin-results"};
   const offsets = {support:0,admin:0};
   const revisions = {support:0,admin:0};
@@ -300,6 +302,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       labeled(form,"Nueva respuesta para el usuario",reply);
       submit(form,"Guardar revisión",action,async () => {
         await rpc("admin_support",{p_id:row.id,p_status:state.value,p_response:reply.value.trim()});
+        void refreshSupportCount();
         await load(page,row.id);
         feedback("Pedido actualizado.","success");
       });
@@ -309,6 +312,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       submit(form,"Enviar respuesta",action,async () => {
         if (!reply.value.trim()) throw new Error("Escribí una respuesta.");
         await rpc("support_reply",{p_id:row.id,p_message:reply.value.trim()});
+        void refreshSupportCount();
         await load(page,row.id);
         feedback("Respuesta enviada.","success");
       });
@@ -644,6 +648,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       } else {
         await rpc("support_create",params);
       }
+      void refreshSupportCount();
       get("support-form").reset();
       offsets.support = 0;
       await load("support");
@@ -674,7 +679,10 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
 
   return {
     show(target) {
-      if (target === "#support") load("support");
+      if (target === "#support") {
+        void refreshSupportCount();
+        load("support");
+      }
     },
     events(rows,current,offset) {
       const key = JSON.stringify([offset,rows]);

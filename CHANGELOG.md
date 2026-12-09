@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.25
+
+- Abre pedidos de soporte automáticamente cuando la aplicación muestra un error, con la pantalla y la versión. Excluye los problemas de conexión.
+- Muestra la cantidad de pedidos abiertos en el ícono de Soporte y permite a Administración consultar los avisos anteriores al inicio de sesión.
+
 ## v1.18.24
 
 - Separa Administración en una vista independiente y generaliza el ensamblado de múltiples vistas sin solicitudes adicionales al navegador.

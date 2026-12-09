@@ -1,6 +1,7 @@
-import { createNotifier } from "./notifications.js?v=1.4.7-avisos";
-import { setupSupport } from "./support.js?v=1.18.17";
-import { setupOpinion } from "./opinion.js?v=1.18.17";
+import { createErrorReporter, isConnectionError, validationError } from "./error-support.js?v=1.18.25";
+import { createNotifier } from "./notifications.js?v=1.18.25";
+import { setupSupport } from "./support.js?v=1.18.25";
+import { setupOpinion } from "./opinion.js?v=1.18.25";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
 const el = id => document.getElementById(id);
 const slides = [
@@ -205,7 +206,29 @@ for (const menu of [accountMenu]) menu.addEventListener("keydown", event => {
   menu.querySelector("summary").focus();
 });
 
-const feedback = createNotifier(el("site-notice"));
+const errorLocations = {
+  "login-dialog":"Acceso o registro","join-code-dialog":"Ingreso por código","profile-dialog":"Mi cuenta",
+  "opinion-dialog":"Opiniones","event":"Detalle del sorteo","admin":"Administración",
+  "date-picker":"Selector de fechas","workspace":"Mis sorteos","history":"Histórico",
+  "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
+};
+let reportError;
+function reportVisibleError(message,dialog) {
+  const screen = location.hash.slice(1);
+  const area = dialog && Object.hasOwn(errorLocations,dialog.id) ? errorLocations[dialog.id]
+    : signedIn && Object.hasOwn(errorLocations,screen) ? errorLocations[screen]
+    : signedIn ? "Mis sorteos" : "Portada";
+  reportError?.(message,area);
+}
+const feedback = createNotifier(el("site-notice"),reportVisibleError);
+let validationReported = false;
+document.addEventListener("invalid",event => {
+  const field = event.target;
+  if (validationReported || !field.getClientRects().length) return;
+  validationReported = true;
+  queueMicrotask(() => { validationReported = false; });
+  reportVisibleError(validationError(field),field.closest("dialog"));
+},true);
 const shiftDate = (date,days) => new Date(dateTime(date) + days * ms).toISOString().slice(0,10);
 function validCreateDates(close,gift,today) {
   return Boolean(close && gift && close > today && close < gift);
@@ -309,7 +332,34 @@ try {
     return data;
   };
 
-  const opinion = setupOpinion({rpc,getUser:() => currentUser,notify:feedback,errorText});
+  let reportSession = null;
+  const supportLink = el("support-link");
+  const supportCount = el("support-count");
+  let countRevision = 0;
+  function showSupportCount(count) {
+    supportCount.hidden = count === 0;
+    supportCount.textContent = count > 99 ? "99+" : String(count);
+    const label = count === 0 ? "Soporte" : "Soporte · " + count + (count === 1 ? " pedido abierto" : " pedidos abiertos");
+    supportLink.setAttribute("aria-label",label);
+    supportLink.title = label;
+  }
+  async function refreshSupportCount() {
+    const user = currentUser;
+    if (!user) return;
+    const revision = ++countRevision;
+    try {
+      const count = await rpc("support_open_count");
+      if (user === currentUser && revision === countRevision) showSupportCount(count);
+    } catch {
+      // Un error del contador no genera otro aviso de soporte.
+    }
+  }
+  reportError = createErrorReporter({
+    url:supabaseUrl,key:supabasePublishableKey,getSession:() => reportSession,
+    getVersion:() => el("site-version").textContent.trim(),
+    onCreated:user => { if (user === currentUser) void refreshSupportCount(); }
+  });
+  const opinion = setupOpinion({rpc,getUser:() => currentUser,notify:feedback,errorText,reportVisibleError});
 
   const calendarFormat = new Intl.DateTimeFormat("es-AR", {month:"long", year:"numeric", timeZone:"UTC"});
   function calendarMonthLabel(month) {
@@ -1059,7 +1109,7 @@ try {
       return "Un dato no pasó la validación. Revisá los campos y, si el aviso continúa, contactá a Soporte.";
     }
     if (error.code === "42501" || error.code === "PGRST301") return "Tu sesión no tiene permiso para esta acción. Volvé a iniciar sesión.";
-    if (/failed to fetch|networkerror|load failed|network request failed/i.test(error.message ?? "")) {
+    if (isConnectionError(error.message) || ["PGRST000","PGRST001","PGRST002","PGRST003","08000","08001","08003","08004","08006","57P01","57P02","57P03"].includes(error.code)) {
       return "No pudimos conectar con el servidor. Revisá tu conexión y volvé a intentar.";
     }
     return error.code === "P0001" || !error.code && error instanceof Error
@@ -1419,7 +1469,7 @@ try {
     }
     return data;
   }
-  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase});
+  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase,refreshSupportCount});
 
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
@@ -1443,6 +1493,8 @@ try {
       eventRequest++;
       adminAllowed = false;
       el("admin-link").hidden = true;
+      countRevision++;
+      showSupportCount(0);
       supportUI.reset();
       opinion.reset();
       accountMenu.open = false;
@@ -1474,6 +1526,7 @@ try {
         localStorage.setItem(activityKey,String(Date.now()));
       }
     }
+    reportSession = session;
     currentUser = nextUser;
     accountUser = session?.user ?? null;
     signedIn = Boolean(session);
@@ -1502,6 +1555,7 @@ try {
     if (signedIn) setTimeout(() => {
       if (!signedIn) return;
       const user = currentUser;
+      void refreshSupportCount();
       rpc("is_admin").then(allowed => {
         if (currentUser !== user) return;
         adminAllowed = allowed === true;
@@ -1517,7 +1571,9 @@ try {
     feedback("Iniciá sesión para abrir el sorteo e inscribirte si hay lugar.","info");
   }
   client.auth.onAuthStateChange((event,session) => {
-    if (event !== "INITIAL_SESSION" && (session?.user?.id ?? null) !== currentUser) refreshSession(session);
+    if (event === "INITIAL_SESSION") return;
+    if ((session?.user?.id ?? null) !== currentUser) refreshSession(session);
+    else reportSession = session;
   });
 
   async function loadPasswordHint() {
@@ -1615,6 +1671,7 @@ try {
     if (signOutError) throw signOutError;
     if (key) localStorage.removeItem(key);
   }));
+  setInterval(() => { if (!document.hidden) void refreshSupportCount(); },30000);
   function refreshVisibleDraws() {
     if (!signedIn || document.hidden) return;
     // Cada vista refresca únicamente su página actual.
