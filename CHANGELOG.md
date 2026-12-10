@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.49
+
+- Las tarjetas de sorteos muestran la cantidad de inscriptos y el total al cerrar la inscripción.
+
 ## v1.18.48
 
 - Exigimos un correo válido y disponible al reactivar cuentas, y abrimos la edición del perfil cuando hay que corregir el correo de contacto.

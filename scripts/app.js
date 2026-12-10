@@ -1050,17 +1050,23 @@ try {
     if ((event.owner || event.link_enrollment !== false) && !isHistoricalNotice(event)) header.append(shareActions);
     const badges = document.createElement("ul");
     badges.className = "gift-card-status";
-    for (const [label,kind,symbol] of [
+    const statuses = [
       [event.open ? "Inscripción abierta" : "Inscripción cerrada", event.open ? "open" : "closed",event.open ? "◷" : "⌑"],
       [event.drawn ? "Sorteo realizado" : "Sorteo pendiente",event.drawn ? "done" : "pending",event.drawn ? "✓" : "↻"],
       [event.gift && event.today ? until(event.gift,event.today) : "Fecha de entrega","date","✦"]
-    ]) {
+    ];
+    if (Number.isInteger(event.total) && event.total >= 0) {
+      const people = svgIcon(["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm3-3.9a4 4 0 0 1 0 7.8"]);
+      const count = event.total + (event.total === 1 ? " inscripto" : " inscriptos");
+      statuses.splice(1,0,[event.open ? count : "Total de inscriptos · " + event.total,"enrollment",people]);
+    }
+    for (const [label,kind,symbol] of statuses) {
       const badge = document.createElement("li");
       badge.dataset.kind = kind;
       const mark = document.createElement("span");
       mark.className = "badge-icon";
       mark.setAttribute("aria-hidden","true");
-      mark.textContent = symbol;
+      mark.append(symbol);
       badge.append(mark,label);
       badges.append(badge);
     }

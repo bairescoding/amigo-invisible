@@ -53,7 +53,8 @@
 .gift-card { padding:clamp(.8rem,2vw,1.25rem); background:linear-gradient(151deg,#fff 27%,#e4f2ff); }
 .gift-card-heading h3 { font-size:clamp(1.16rem,2.5vw,1.58rem); letter-spacing:-.025em; }
 .gift-card-status li { display:inline-flex; align-items:center; gap:.36rem; font-size:.79rem; padding:.35rem .65rem; }
-.badge-icon { font-weight:900; font-size:1.04em; }
+.badge-icon { display:inline-flex; font-weight:900; font-size:1.04em; }
+.badge-icon svg { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .gift-card-status [data-kind="date"] { background:#fff0c9; color:#55370a; font-size:.87rem; }
 .gift-secret { display:block; margin-top:.85rem; }
 .gift-reveal-button {
