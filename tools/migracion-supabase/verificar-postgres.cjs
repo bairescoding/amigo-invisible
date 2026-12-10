@@ -99,7 +99,7 @@ async function seedAccounts(db, ids, installSql = schema) {
 
 async function verifyFeedback(db) {
   await db.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date)
-    values ($1,$2,'Feedback de prueba',current_date+10,current_date-1)`, [event,newOwner]);
+    values ($1,$2,'Feedback de prueba',amigo.today()+10,amigo.today()-1)`, [event,newOwner]);
   await db.query(`insert into amigo.members (event_id,id,full_name,phone,email)
     values ($1,$2,'Persona Dos','12345678','google@example.test')`, [event,second]);
   const next = () => scalar(db,"select public.amigo_feedback_next()");
@@ -204,6 +204,28 @@ async function verifyAdminSupport(db) {
   await db.query("delete from amigo.support_requests where subject like 'Prueba %'");
 }
 
+async function verifyIdlePolicy(db) {
+  const policy = () => scalar(db,"select public.amigo_password_policy()");
+  const setIdle = minutes => scalar(db,"select public.amigo_admin_idle_policy($1)",[minutes]);
+
+  await db.exec("set role anon");
+  assert.equal((await policy()).idle_minutes,30);
+  await assert.rejects(setIdle(5),/permission denied/);
+  await db.exec("reset role");
+  await login(db,newOwner);
+  await assert.rejects(setIdle(5),/reservado/);
+
+  await login(db,newAdmin);
+  const original = await policy();
+  for (const value of [4,121,null]) await assert.rejects(setIdle(value),/entre 5 y 120/);
+  for (const value of [5,120,30]) {
+    await setIdle(value);
+    assert.deepEqual(await policy(),{...original,idle_minutes:value});
+  }
+  await db.exec("reset role");
+  assert.equal(await scalar(db,"select count(*)::int from amigo.audit where action='auth.idle_policy_updated'"),3);
+}
+
 async function run() {
   const source = new PGlite({extensions: {pgcrypto}});
   const destination = new PGlite({extensions: {pgcrypto}});
@@ -212,8 +234,9 @@ async function run() {
     await seedAccounts(destination, [newOwner, newGoogle, newAdmin]);
     await verifyFeedback(destination);
     await verifyAdminSupport(destination);
+    await verifyIdlePolicy(destination);
     await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at,link_enrollment)
-      values ($1,$2,'Sorteo de prueba', current_date+10,current_date-1,now(),true)`, [event, owner]);
+      values ($1,$2,'Sorteo de prueba', amigo.today()+10,amigo.today()-1,now(),true)`, [event, owner]);
     await source.query(`insert into amigo.members (event_id,id,full_name,phone,email,recipient)
       values ($1,$2,'Persona Uno','12345678','local@amigo-invisible.invalid',$3),
              ($1,$3,'Persona Dos','12345678','google@example.test',$2)`, [event, first, second]);

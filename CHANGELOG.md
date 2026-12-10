@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.38
+
+- Permite configurar el cierre por inactividad entre 5 y 120 minutos desde Seguridad. Informa cuando un enlace de Administración requiere permisos y evita registrar errores de operaciones canceladas al cerrar sesión.
+
 ## v1.18.37
 
 - Aplica la paleta clara del sitio a las tarjetas móviles de Administración y mejora el contraste de la información secundaria.

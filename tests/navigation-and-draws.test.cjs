@@ -42,11 +42,14 @@ function fixture() {
   document.hidden = false;
   const views = [];
   const calls = [];
+  const notices = [];
   const ctx = {
     window, document, location:{hash:""}, el:id=>nodes[id],
     uuid:/^[0-9a-f-]{36}$/i,
     signedIn:true, adminAllowed:false, current:null, shown:null, currentUser:"A",
     activeView:"#workspace", supportUI:{show:view=>views.push(view),events(){}},
+    feedback:(message,type)=>notices.push({message,type}),
+    history:{replaceState(_state,_title,hash) { ctx.location.hash = hash; }},
     opinion:{check(){}}, drawNotifications:{refresh(){}},
     rpc(name,args) {
       return new Promise((resolve,reject)=>calls.push({name,args,resolve,reject}));
@@ -67,7 +70,7 @@ function fixture() {
     assert.notEqual(index,-1,"Se llamó RPC "+name);
     return calls.splice(index,1)[0];
   };
-  return {ctx,nodes,links,views,calls,take,window,document};
+  return {ctx,nodes,links,views,calls,notices,take,window,document};
 }
 
 test("el hash gobierna el enlace directo, la navegación y Atrás",()=>{
@@ -93,20 +96,28 @@ test("el hash gobierna el enlace directo, la navegación y Atrás",()=>{
   assert.deepEqual(views,["#history","#support","#history"]);
 });
 
-test("el hash de administración no abre vistas privadas sin permisos",()=>{
-  const {ctx,nodes,window} = fixture();
+test("el enlace de Administración distingue invitado, usuario sin permisos y administrador",()=>{
+  const {ctx,nodes,notices,window} = fixture();
   ctx.location.hash="#admin";
+  ctx.adminAllowed=null;
   window.hashchange();
+  assert.equal(notices.length,0,"se espera la respuesta de autorización");
   assert.equal(nodes.admin.hidden,true);
+  ctx.adminAllowed=false;
+  window.hashchange();
+  assert.deepEqual(notices.pop(),{message:"Tu cuenta no tiene permisos para abrir Administración.",type:"info"});
+  assert.equal(ctx.location.hash,"#workspace");
   assert.equal(nodes.workspace.hidden,false);
+  ctx.location.hash="#admin";
   ctx.adminAllowed=true;
   window.hashchange();
   assert.equal(nodes['admin-dashboard'].hidden,false);
-  assert.equal(nodes.admin.open,undefined);
+  assert.equal(notices.length,0);
   ctx.signedIn=false;
   window.hashchange();
   assert.equal(nodes.admin.hidden,true);
   assert.equal(nodes.workspace.hidden,true);
+  assert.deepEqual(notices.pop(),{message:"Iniciá sesión con una cuenta administradora para abrir Administración.",type:"info"});
 });
 
 const flush = () => new Promise(resolve=>setImmediate(resolve));
@@ -200,6 +211,38 @@ test("la sesión inactiva se comprueba antes de iniciar la carga de sorteos",()=
   const sessionSetup = between("    reportSession = session;","    if (signedIn && sessionStorage");
   runInNewContext(`(() => {${sessionSetup}})()`,ctx);
   assert.deepEqual(calls,["inactividad"]);
+});
+
+test("al vencer el tiempo configurado en Administración se informa el cierre sin error",()=>{
+  const {ctx,nodes,notices,window} = fixture();
+  ctx.location.hash="#admin";
+  ctx.adminAllowed=true;
+  window.hashchange();
+  assert.equal(nodes["admin-dashboard"].hidden,false);
+  nodes.admin.open = true;
+  let now = 0;
+  let logout = 0;
+  let scheduled = 0;
+  Object.assign(ctx,{
+    Date:{now:()=>now}, localStorage:{getItem:()=> "0",removeItem(){}},
+    idleMinutes:5, inactivityTimer:null, activityKey:"actividad",
+    clearTimeout(){}, setTimeout(_callback,ms) { scheduled=ms; return 1; },
+    refreshSession(session) {
+      assert.equal(session,null);
+      ctx.signedIn=false;
+      runInNewContext("showDrawView()",ctx);
+    },
+    client:{auth:{signOut(){ logout++; return Promise.resolve(); }}}
+  });
+  const checkIdle = runInNewContext(between("  function checkIdle()","  function noteActivity")+"\ncheckIdle",ctx);
+  now = 299_999;
+  assert.equal(checkIdle(),true);
+  assert.equal(scheduled,21);
+  now = 300_000;
+  assert.equal(checkIdle(),false);
+  assert.equal(logout,1);
+  assert.equal(nodes.admin.open,false);
+  assert.deepEqual(notices,[{message:"Sesión cerrada por inactividad.",type:"info"}]);
 });
 
 test("el calendario alinea las semanas de lunes a domingo y marca los hitos", () => {

@@ -41,8 +41,10 @@ test("los avisos de validación no entran al registrador de errores técnicos",a
     assert.deepEqual(messages,["Falló la consulta"]);
     elements[".notice-close"].click();
     assert.equal(notice.hidden,true);
-    notify("Nuevo aviso","info");
+    notify("Sesión cerrada por inactividad.","info");
     assert.equal(notice.hidden,false);
+    assert.equal(elements[".notice-text"].role,"status");
+    assert.deepEqual(messages,["Falló la consulta"]);
     notify("");
   } finally { delete global.document; }
 });

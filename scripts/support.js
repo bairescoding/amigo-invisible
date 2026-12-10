@@ -60,6 +60,7 @@ const auditLabels = {
   "auth.account_blocked":"Deshabilitó el ingreso",
   "auth.account_unblocked":"Habilitó el ingreso",
   "auth.password_policy_updated":"Actualizó la política de contraseñas",
+  "auth.idle_policy_updated":"Cambió el tiempo de inactividad",
   "auth.password_reset_by_admin":"Restableció una contraseña",
   "auth.login":"Inició sesión","auth.logout":"Cerró sesión","auth.user_signedup":"Registró una cuenta","auth.user_deleted":"Eliminó una cuenta"
 };
@@ -255,7 +256,7 @@ function ticketCard(ticket,compact) {
   return item;
 }
 
-export function setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase,refreshSupportCount}) {
+export function setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase,refreshSupportCount,updateIdleMinutes}) {
   const selectors = {support:"support-tickets",admin:"admin-results"};
   const offsets = {support:0,admin:0};
   const revisions = {support:0,admin:0};
@@ -391,7 +392,9 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     }
     more.addEventListener("click",() => action(more,loadMessages));
     detail.addEventListener("toggle",() => {
-      if (detail.open && !loaded) loadMessages().catch(error => feedback(errorText(error),"error",error));
+      if (detail.open && !loaded) loadMessages().catch(error => {
+        if (detail.isConnected && (page !== "admin" || adminDialog.open)) feedback(errorText(error),"error",error);
+      });
     });
     const form = build("form");
     form.className = "nested support-reply";
@@ -579,6 +582,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       });
     if (view === "backup") return backupPanel(row);
     if (view === "security") {
+      const panel = build("div");
       const form = build("form");
       form.className = "nested";
       const minimum = input("number",row.min_length);
@@ -594,7 +598,25 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         await rpc("admin_password_policy",{p_min_length:Number(minimum.value),p_complex:complexity.checked});
         feedback("Política guardada.","success");
       });
-      return form;
+
+      const idleForm = build("form");
+      idleForm.className = "nested";
+      const minutes = input("number",row.idle_minutes);
+      minutes.min = 5;
+      minutes.max = 120;
+      minutes.step = 1;
+      minutes.required = true;
+      labeled(idleForm,"Cierre por inactividad (minutos)",minutes,
+        "Ingresá un número entero entre 5 y 120. Se aplica a todas las cuentas cuando cargan o recargan la app.");
+      submit(idleForm,"Guardar tiempo de inactividad",action,async () => {
+        const value = Number(minutes.value);
+        await rpc("admin_idle_policy",{p_minutes:value});
+        if (!idleForm.isConnected) return;
+        updateIdleMinutes(value);
+        if (idleForm.isConnected) feedback("Tiempo de inactividad guardado.","success");
+      });
+      panel.append(form,idleForm);
+      return panel;
     }
     if (view === "users") {
       const nameLabel = row.name || row.username || "Cuenta";

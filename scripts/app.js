@@ -1,7 +1,7 @@
 import { InputValidationError, isInputValidation, fieldValidationMessage } from "./form-validation.js?v=1.18.33";
 import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.35";
 import { createNotifier } from "./notifications.js?v=1.18.34";
-import { setupSupport } from "./support.js?v=1.18.37";
+import { setupSupport } from "./support.js?v=1.18.38";
 import { setupOpinion } from "./opinion.js?v=1.18.31";
 import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
@@ -49,7 +49,7 @@ hero.addEventListener("focusin",scheduleRotation);
 hero.addEventListener("focusout",() => queueMicrotask(scheduleRotation));
 document.addEventListener("visibilitychange",scheduleRotation);
 motionPreference.addEventListener("change",scheduleRotation);
-let adminAllowed = false;
+let adminAllowed = null;
 let supportUI;
 let activeView;
 let enterDrawList;
@@ -89,8 +89,19 @@ const viewFocus = {
 };
 let focusOnHash;
 
+function explainAdminAccess() {
+  if (location.hash !== "#admin") return;
+  if (!signedIn) {
+    feedback("Iniciá sesión con una cuenta administradora para abrir Administración.","info");
+  } else if (adminAllowed === false) {
+    history.replaceState(null,"","#workspace");
+    feedback("Tu cuenta no tiene permisos para abrir Administración.","info");
+  }
+}
+
 function syncHashView() {
   eventFromList = false;
+  explainAdminAccess();
   showDrawView();
   if (focusOnHash === location.hash && activeView === location.hash) {
     el(viewFocus[activeView]).focus();
@@ -1152,7 +1163,10 @@ try {
     if (button.disabled) return;
     button.disabled = true;
     feedback("");
-    try { await work(); } catch (error) { showProblem(error); }
+    const user = currentUser;
+    try { await work(); } catch (error) {
+      if (currentUser === user) showProblem(error);
+    }
     finally { button.disabled = false; }
   }
 
@@ -1394,7 +1408,9 @@ try {
   const oauthParams = new URLSearchParams(location.hash.slice(1));
   const oauthError = params.has("error") || oauthParams.has("error");
   const oauthCode = params.get("error_code") ?? oauthParams.get("error_code");
-  const {data,error} = await client.auth.getSession();
+  const [{data,error},sessionPolicy] = await Promise.all([
+    client.auth.getSession(),rpc("password_policy").catch(() => null)
+  ]);
   if (params.has("code") || oauthError) {
     const pending = sessionStorage.getItem(pendingKey);
     if (invitationKey(pending)) current = invitationKey(pending);
@@ -1408,7 +1424,7 @@ try {
   let inactivityTimer;
   let activityKey;
   let lastWrite = 0;
-  const idleMs = 30 * 60 * 1000;
+  let idleMinutes = sessionPolicy?.idle_minutes ?? 30;
 
   async function ownEnrollment() {
     const user = accountUser;
@@ -1529,11 +1545,11 @@ try {
   function checkIdle() {
     clearTimeout(inactivityTimer);
     if (!signedIn || !activityKey) return false;
-    const remaining = idleMs - (Date.now() - Number(localStorage.getItem(activityKey)));
+    const remaining = idleMinutes * 60 * 1000 - (Date.now() - Number(localStorage.getItem(activityKey)));
     if (remaining <= 0) {
       localStorage.removeItem(activityKey);
       refreshSession(null);
-      feedback("Sesión cerrada por inactividad.");
+      feedback("Sesión cerrada por inactividad.","info");
       client.auth.signOut({scope:"local"}).catch(() => {});
       return false;
     }
@@ -1591,7 +1607,12 @@ try {
     }
     return data;
   }
-  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase,refreshSupportCount});
+  supportUI = setupSupport({rpc,action,feedback,errorText,displayDate,compactDatabase,refreshSupportCount,
+    updateIdleMinutes(minutes) {
+      idleMinutes = minutes;
+      checkIdle();
+    }
+  });
 
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
@@ -1614,7 +1635,7 @@ try {
       for (const view of drawViews) el(view+"-draw-pages").hidden = true;
       listRequest++;
       eventRequest++;
-      adminAllowed = false;
+      adminAllowed = null;
       el("admin-link").hidden = true;
       countRevision++;
       showSupportCount(0);
@@ -1669,17 +1690,12 @@ try {
     if (session) {
       renderProfile(session.user,null);
       profileLoad = new Promise(resolve => setTimeout(resolve,0))
-        .then(() => loadProfile(session.user))
-        .catch(problem => showProblem(problem));
+        .then(() => currentUser === nextUser ? loadProfile(session.user) : undefined)
+        .catch(problem => { if (currentUser === nextUser) showProblem(problem); });
     }
     el("open-login").hidden = signedIn;
     if (signedIn && loginDialog.open) loginDialog.close();
     el("google-logout").hidden = !signedIn;
-    if (!signedIn && (oauthError || error)) {
-      const diagnostic = error ? Object.assign(error,{operation:"auth_get_session"}) :
-        {code:oauthCode,operation:"auth_google_callback"};
-      feedback("No se pudo completar el acceso. Volvé a intentar.","error",diagnostic);
-    }
     if (signedIn) setTimeout(() => {
       if (!signedIn) return;
       const user = currentUser;
@@ -1689,13 +1705,20 @@ try {
         if (currentUser !== user) return;
         adminAllowed = allowed === true;
         el("admin-link").hidden = !adminAllowed;
+        explainAdminAccess();
         showDrawView();
       }).catch(() => {});
-      loadEvent().catch(problem => showProblem(problem));
+      loadEvent().catch(problem => { if (currentUser === user) showProblem(problem); });
     },0);
   }
   refreshSession(data.session);
-  if (!signedIn && normalizeDrawCode(current) && !oauthError) {
+  if (!signedIn && (oauthError || error)) {
+    const diagnostic = error ? Object.assign(error,{operation:"auth_get_session"}) :
+      {code:oauthCode,operation:"auth_google_callback"};
+    feedback("No se pudo completar el acceso. Volvé a intentar.","error",diagnostic);
+  } else if (!data.session && location.hash === "#admin") {
+    explainAdminAccess();
+  } else if (!data.session && !signedIn && normalizeDrawCode(current)) {
     loginDialog.showModal();
     feedback("Iniciá sesión para abrir el sorteo e inscribirte si hay lugar.","info");
   }
