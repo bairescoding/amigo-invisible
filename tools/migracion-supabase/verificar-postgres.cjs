@@ -40,9 +40,16 @@ const authFixture = `
     id uuid primary key, email text unique, email_confirmed_at timestamptz,
     raw_app_meta_data jsonb, raw_user_meta_data jsonb, encrypted_password text,
     banned_until timestamptz, deleted_at timestamptz, is_anonymous boolean default false,
+    email_change text, email_change_token_new text, email_change_token_current text,
+    recovery_token text, confirmation_token text, reauthentication_token text,
     updated_at timestamptz, created_at timestamptz default now(), last_sign_in_at timestamptz
   );
-  create table auth.identities (user_id uuid references auth.users, provider text, provider_id text);
+  create table auth.identities (
+    id uuid primary key default gen_random_uuid(), user_id uuid references auth.users,
+    provider text, provider_id text, identity_data jsonb,
+    created_at timestamptz, updated_at timestamptz, last_sign_in_at timestamptz,
+    unique (provider, provider_id)
+  );
   create table auth.sessions (id uuid primary key, user_id uuid references auth.users, not_after timestamptz);
   create table auth.audit_log_entries (id uuid primary key, created_at timestamptz, payload jsonb);
   create function auth.uid() returns uuid language sql stable
@@ -95,6 +102,88 @@ async function seedAccounts(db, ids, installSql = schema) {
   await db.query(`insert into auth.identities (user_id,provider,provider_id)
     values ($1,'email',$1::uuid::text), ($2,'google','987654321'), ($3,'email',$3::uuid::text)`, ids);
   await verifyBootstrap(db, ids[2]);
+}
+
+async function verifyReleasedEmails(db) {
+  const privateDraw = id(120);
+  const originalLocalMember = id(121);
+  const originalGoogleMember = id(122);
+  const replacementLocal = id(123);
+  const replacementGoogle = id(124);
+  const formerContactMember = id(125);
+  const googleFromLocalAddress = id(126);
+  const localAddress = 'contacto@example.test';
+  const googleAddress = 'google@example.test';
+  const setAccess = (user, blocked) => scalar(db,
+    'select public.amigo_admin_set_account_access($1,$2)', [user, blocked]);
+  const list = () => scalar(db, "select public.amigo_list_page('workspace',0)");
+  const openDraw = () => scalar(db, 'select public.amigo_get($1)', [privateDraw]);
+  const reveal = () => scalar(db, 'select public.amigo_recipient($1)', [privateDraw]);
+
+  await db.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at,link_enrollment)
+    values ($1,$2,'Sorteo privado',amigo.today()+10,amigo.today()-1,now(),false)`, [privateDraw,newAdmin]);
+  await db.query(`insert into amigo.members (event_id,id,full_name,phone,email,recipient) values
+    ($1,$2,'Cuenta Local','12345678','local@amigo-invisible.invalid',$3),
+    ($1,$3,'Cuenta Google','12345678',$4,$2),
+    ($1,$5,'Contacto Manual','12345678',$6,null)`,
+    [privateDraw,originalLocalMember,originalGoogleMember,googleAddress,formerContactMember,localAddress]);
+  await login(db, newGoogle);
+  assert.equal((await openDraw()).joined,true);
+  await login(db, newOwner);
+  assert.equal((await openDraw()).joined,true);
+  await assert.rejects(setAccess(newGoogle,true), /No podés cambiar el acceso/);
+
+  await login(db, newAdmin);
+  await setAccess(newOwner,true);
+  await setAccess(newGoogle,true);
+  await db.exec('reset role');
+  assert.equal(await scalar(db,'select count(*)::integer from public.amigo_email_claims where email in ($1,$2)',
+    [localAddress,googleAddress]),0);
+  assert.equal(await scalar(db,'select count(*)::integer from auth.identities where user_id=$1',[newGoogle]),0);
+  assert.equal(await scalar(db,'select recipient from amigo.members where id=$1',[originalGoogleMember]),originalLocalMember);
+
+  await db.query(`insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+    values ($1,'replacement@amigo-invisible.invalid',now(),'{"amigo_auth":"username"}',
+              jsonb_build_object('amigo_signup_email',$3::text)),
+           ($2,$4,now(),'{"provider":"google"}','{}')`, [replacementLocal,replacementGoogle,localAddress,googleAddress]);
+  await db.query("insert into auth.identities (user_id,provider,provider_id) values ($1,'google','987654321')",
+    [replacementGoogle]);
+
+  for (const account of [replacementLocal,replacementGoogle]) {
+    await login(db, account);
+    assert.deepEqual((await list()).rows,[]);
+    await assert.rejects(openDraw(), /No encontramos el sorteo/);
+    assert.equal(await reveal(),null);
+  }
+  await login(db, newAdmin);
+  await assert.rejects(setAccess(newOwner,false), /amigo_reactivation_contact_email_taken/);
+  await assert.rejects(setAccess(newGoogle,false), /amigo_reactivation_login_email_taken/);
+  await scalar(db, 'select public.amigo_admin_profile($1,$2,$3)', [newOwner,'Cuenta Local','alternativo@example.test']);
+  await setAccess(newOwner,false);
+  await setAccess(replacementGoogle,true);
+  await setAccess(newGoogle,false);
+
+  await login(db, newOwner);
+  assert.equal((await openDraw()).joined,true);
+  await login(db, newGoogle);
+  assert.equal((await openDraw()).recipient,true);
+  assert.equal((await reveal()).name,'Cuenta Local');
+  await db.exec('reset role');
+  assert.equal(await scalar(db,"select user_id from auth.identities where provider='google' and provider_id='987654321'"),
+    newGoogle);
+
+  await login(db, newAdmin);
+  await setAccess(replacementLocal,true);
+  await db.exec('reset role');
+  await db.query(`insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+    values ($1,$2,now(),'{"provider":"google"}','{}')`, [googleFromLocalAddress,localAddress]);
+  await db.query("insert into auth.identities (user_id,provider,provider_id) values ($1,'google','123456789')",
+    [googleFromLocalAddress]);
+  await login(db, googleFromLocalAddress);
+  assert.deepEqual((await list()).rows,[]);
+  await assert.rejects(openDraw(), /No encontramos el sorteo/);
+  assert.equal(await reveal(),null);
+  await db.exec('reset role');
 }
 
 async function verifyPasswordRecovery(db) {
@@ -426,6 +515,7 @@ async function run() {
     }
     await verifyOwnPassword(destination);
     await verifyPasswordRecovery(destination);
+    await verifyReleasedEmails(destination);
     console.log('Instalación, administrador y migración SQL verificados en dos bases PostgreSQL efímeras.');
   } finally {
     await Promise.all([source.close(), destination.close()]);

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## v1.18.47
+
+- Liberamos el correo de las cuentas deshabilitadas para nuevas altas locales o con Google.
+- Conservamos los sorteos, participantes y resultados de la cuenta anterior separados del alta nueva.
+- Validamos la disponibilidad del correo antes de reactivar una cuenta.
+
 ## v1.18.46
 
 - Centramos los títulos y unificamos la tipografía de los textos del carrusel en todos los tamaños de pantalla.

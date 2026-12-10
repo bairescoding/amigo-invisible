@@ -668,7 +668,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       access.className = "nested";
       const blocked = row.access.blocked;
       submit(access,blocked ? "Habilitar ingreso" : "Deshabilitar ingreso",action,async () => {
-        if (!confirm(blocked ? "¿Habilitar el ingreso a esta cuenta?" : "¿Deshabilitar el ingreso a esta cuenta?")) return;
+        if (!confirm(blocked ? "¿Habilitar el ingreso a esta cuenta?" : "¿Deshabilitar el ingreso a esta cuenta y liberar su correo para nuevos registros?")) return;
         try {
           await rpc("admin_set_account_access",{p_user:row.id,p_block:!blocked});
         } catch (error) {
