@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.40
+
+- Usa correo electrónico y contraseña para cuentas locales y conserva el ingreso por Google.
+- Muestra en los sorteos el nombre elegido en el perfil de cada participante vinculado.
+
 ## v1.18.39
 
 - Ubica Inscribirme junto a Agregar persona y mejora el contraste del ícono de Crear sorteo.

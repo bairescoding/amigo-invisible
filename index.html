@@ -71,11 +71,11 @@
 <dialog id="profile-dialog" aria-labelledby="profile-title">
 <div class="dialog-heading"><h2 id="profile-title">Editar perfil</h2><button type="button" id="close-profile" class="secondary" aria-label="Cerrar edición de perfil">×</button></div>
 <form id="profile-form" class="nested">
-<label for="profile-display">Usuario</label>
-<input id="profile-display" maxlength="100" required autocomplete="name" autofocus aria-describedby="profile-display-help"><small class="field-hint" id="profile-display-help">Obligatorio. Hasta 100 caracteres.</small>
+<label for="profile-display">Nombre de usuario</label>
+<input id="profile-display" maxlength="100" required autocomplete="name" autofocus aria-describedby="profile-display-help"><small class="field-hint" id="profile-display-help">Podés usar tu nombre y apellido o un seudónimo. Así te van a ver en los sorteos.</small>
 <label for="profile-contact">Correo de contacto</label>
 <input type="email" id="profile-contact" required maxlength="254" autocomplete="email" aria-describedby="profile-contact-help profile-contact-note"><small class="field-hint" id="profile-contact-help">Obligatorio. Usá un correo válido de hasta 254 caracteres.</small>
-<small id="profile-contact-note">El acceso y las inscripciones siguen asociados al correo con el que iniciás sesión.</small>
+<small id="profile-contact-note"></small>
 <label for="avatar-file">Cambiar avatar</label>
 <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-file-help"><small class="field-hint" id="avatar-file-help">Opcional. JPG, PNG o WebP de hasta 5 MB.</small>
 <div class="profile-actions">
@@ -111,8 +111,8 @@
 <dialog id="login-dialog" aria-labelledby="login-title">
 <div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
 <form id="login-form" class="nested">
-<label for="login-username">Nombre de usuario</label><input id="login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,29}" data-format="Empezá con una letra sin tilde o un número. Usá de 3 a 30 caracteres, incluidos guiones y guiones bajos." required aria-describedby="login-username-help"><small class="field-hint" id="login-username-help">De 3 a 30 caracteres. Empezá con una letra sin tilde o un número. También podés usar guion y guion bajo.</small>
-<div id="signup-email-field" hidden><label for="signup-email">Correo de contacto</label><input id="signup-email" type="email" autocomplete="email" maxlength="254" disabled aria-describedby="signup-email-help"><small class="field-hint" id="signup-email-help">Obligatorio para crear la cuenta. Usá un correo válido de hasta 254 caracteres.</small></div>
+<label for="login-email">Correo electrónico</label><input id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>
+<div id="signup-name-field" hidden><label for="signup-name">Nombre de usuario</label><input id="signup-name" maxlength="100" autocomplete="nickname" disabled aria-describedby="signup-name-help"><small class="field-hint" id="signup-name-help">Podés usar tu nombre y apellido o un seudónimo. Así te van a ver en los sorteos.</small></div>
 <label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" aria-describedby="password-policy-hint" required>
 <small class="field-hint" id="password-policy-hint">Ingresá la contraseña de tu cuenta o la temporal que te dio Administración.</small>
 <div id="temporary-password-fields" hidden>
@@ -369,17 +369,17 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.39">v1.18.39</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.40">v1.18.40</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.39</h2>
+<h2>v1.18.40</h2>
 <ul>
-<li>Inscribirme aparece al lado de Agregar persona y el ícono de Crear sorteo tiene más contraste.</li>
-<li>El Historial de acciones indica cuándo está cargando y permite reintentar desde la misma ventana.</li>
+<li>Ingresá con tu correo electrónico y contraseña o continuá con Google.</li>
+<li>Los sorteos muestran el nombre de usuario que elegiste en tu perfil.</li>
 </ul>
 </section>
 </dialog>
@@ -424,6 +424,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.39"></script>
+<script type="module" src="./scripts/app.js?v=1.18.40"></script>
 </body>
 </html>

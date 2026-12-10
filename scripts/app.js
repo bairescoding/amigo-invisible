@@ -279,11 +279,11 @@ function setLoginMode(createAccount) {
   password.autocomplete = createAccount ? "new-password" : "current-password";
   password.minLength = createAccount ? 4 : 0;
   setTemporaryPasswordMode(false);
-  el("signup-email-field").hidden = !createAccount;
-  const contactEmail = el("signup-email");
-  contactEmail.disabled = !createAccount;
-  contactEmail.required = createAccount;
-  if (!createAccount) contactEmail.value = "";
+  el("signup-name-field").hidden = !createAccount;
+  const displayName = el("signup-name");
+  displayName.disabled = !createAccount;
+  displayName.required = createAccount;
+  if (!createAccount) displayName.value = "";
   const repeat = el("repeat-password");
   repeat.value = "";
   repeat.setCustomValidity("");
@@ -1450,6 +1450,9 @@ try {
     el("profile-name").textContent = display;
     el("profile-email").textContent = saved?.contact_email || (username ? "@" + username : email);
     el("profile-contact").value = saved?.contact_email || email;
+    el("profile-contact-note").textContent = username
+      ? "Usás este correo para iniciar sesión. Si lo cambiás, ingresá con el nuevo."
+      : "Para iniciar sesión con Google, usá el correo de tu cuenta de Google.";
     el("profile-display").value = display.slice(0,100);
     const picture = el("avatar-picture");
     picture.hidden = !saved?.avatar;
@@ -1746,16 +1749,17 @@ try {
     event.preventDefault();
     const isRegistration = registering;
     if (isRegistration && !validateRepeatedPassword()) return;
-    const contactEmail = el("signup-email").value.trim().toLowerCase();
-    if (isRegistration && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) || contactEmail.endsWith(".invalid"))) {
-      el("signup-email").focus();
+    const contactEmail = el("login-email").value.trim().toLowerCase();
+    const displayName = el("signup-name").value.trim();
+    const password = el("login-password").value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) || contactEmail.endsWith(".invalid")) {
+      el("login-email").focus();
       feedback("Ingresá un correo válido, por ejemplo nombre@dominio.com.","validation");
       return;
     }
-    const username = el("login-username").value.trim().toLowerCase();
-    const password = el("login-password").value;
-    if (!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)) {
-      feedback("Ingresá entre 3 y 30 caracteres. Podés usar letras sin acento, números, guiones y guiones bajos.","validation");
+    if (isRegistration && !displayName) {
+      el("signup-name").focus();
+      feedback("Ingresá el nombre que querés mostrar en los sorteos.","validation");
       return;
     }
     const temporary = !isRegistration && /^AI-[a-f0-9]{40}$/.test(password);
@@ -1782,12 +1786,11 @@ try {
       switchMode.disabled = true;
       try {
         if (isRegistration) {
-          const {data,error} = await client.functions.invoke("registrar-usuario",{body:{username,password,contactEmail}});
+          const {data,error} = await client.functions.invoke("registrar-usuario",{body:{displayName,password,contactEmail}});
           if (error || data?.code !== "created") {
             const result = await error?.context?.json?.().catch(() => null);
             const messages = {
               email_taken:"Ese correo ya está asociado a una cuenta. Usá otro o iniciá sesión.",
-              username_taken:"Ese nombre de usuario ya está en uso. Elegí otro o iniciá sesión.",
               signup_limit:"Hay muchas altas en este momento. Volvé a intentar en un minuto.",
               weak_password:el("password-policy-hint").textContent,
               invalid_input:"Revisá el nombre de usuario, el correo y las contraseñas."
@@ -1799,29 +1802,28 @@ try {
             return;
           }
           setLoginMode(false);
-          el("login-username").value = username;
           el("login-password").focus();
-          feedback("Cuenta creada. Ingresá con tu usuario y contraseña.","success");
+          feedback("Cuenta creada. Ingresá con tu correo y contraseña.","success");
         } else {
-          if (changingPassword) {
-            const changed = await rpc("finish_password_reset",{
-              p_username:username,p_temporary:password,p_password:nextPassword
-            });
-            if (!changed) throw new InputValidationError("La contraseña temporal no es válida o ya venció. Consultá a administración.");
-            setTemporaryPasswordMode(false);
-            el("password-policy-hint").textContent = "Ingresá la contraseña nueva de tu cuenta.";
-            el("email-submit").textContent = "Iniciar sesión";
-            el("login-password").value = "";
+          const {data,error} = await client.functions.invoke("registrar-usuario",{
+            body:{action:"login",contactEmail,password,...(changingPassword ? {nextPassword} : {})}
+          });
+          if (error || data?.code !== "signed_in") {
+            const result = await error?.context?.json?.().catch(() => null);
+            if (result?.code === "invalid_credentials") {
+              throw new InputValidationError(changingPassword
+                ? "Revisá el correo y la contraseña temporal. Si venció, consultá a Administración."
+                : "No pudimos iniciar sesión. Revisá el correo y la contraseña.");
+            }
+            if (result?.code === "user_banned") throw new InputValidationError("El ingreso a esta cuenta está deshabilitado.");
+            if (result?.code === "weak_password") throw new InputValidationError(el("password-policy-hint").textContent);
+            if (result?.code === "login_limit") throw new InputValidationError("Hubo muchos intentos. Esperá un momento y volvé a probar.");
+            throw Object.assign(error || new Error("No pudimos iniciar sesión."),{operation:"auth_password_login"});
           }
-          const {error} = await client.auth.signInWithPassword({email:username+usernameDomain,
-            password:changingPassword ? nextPassword : password});
-          if (error) {
-            const message = error.code === "user_banned" ? "El ingreso a esta cuenta está deshabilitado." :
-              changingPassword ? "Contraseña actualizada. Volvé a ingresar con tu contraseña nueva." :
-              "No pudimos iniciar sesión. Revisá el usuario y la contraseña.";
-            if (error.code === "invalid_credentials") throw new InputValidationError(message);
-            feedback(message,"error",Object.assign(error,{operation:"auth_password_login"}));
-          }
+          const {error:sessionError} = await client.auth.setSession({
+            access_token:data.access_token,refresh_token:data.refresh_token
+          });
+          if (sessionError) throw Object.assign(sessionError,{operation:"auth_password_login"});
         }
       } finally { switchMode.disabled = false; }
     });
