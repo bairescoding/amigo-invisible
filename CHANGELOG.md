@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.46
+
+- Centramos los títulos y unificamos la tipografía de los textos del carrusel en todos los tamaños de pantalla.
+
 ## v1.18.45
 
 - Agrega recuperación de contraseña desde el ingreso, con solicitud de Soporte para cuentas locales y acceso a la recuperación oficial de Google.
