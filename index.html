@@ -79,17 +79,29 @@
 <label for="avatar-file">Cambiar avatar</label>
 <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-file-help"><small class="field-hint" id="avatar-file-help">Opcional. JPG, PNG o WebP de hasta 5 MB.</small>
 <div class="profile-actions">
-<button><span class="ui-icon icon-check" aria-hidden="true">✓</span>Guardar perfil</button>
 <button type="button" id="avatar-remove" class="secondary">Quitar avatar</button>
+<button type="button" id="profile-password-open" class="secondary" aria-controls="profile-password-form" aria-expanded="false">Cambiar contraseña</button>
+</div>
+<div class="profile-actions">
+<button type="submit"><span class="ui-icon icon-check" aria-hidden="true">✓</span>Guardar perfil</button>
+<button type="button" id="account-delete-open" class="danger" aria-controls="account-delete" aria-expanded="false"><span class="ui-icon icon-remove" aria-hidden="true">−</span>Eliminar cuenta</button>
 </div>
 </form>
-<details id="account-delete">
-<summary><span class="ui-icon icon-remove" aria-hidden="true">−</span>Eliminar cuenta</summary>
+<p id="profile-password-status" role="status" hidden></p>
+<form id="profile-password-form" class="nested" hidden>
+<label for="profile-new-password">Nueva contraseña</label>
+<input type="password" id="profile-new-password" required minlength="4" autocomplete="new-password" aria-describedby="profile-password-hint">
+<small class="field-hint" id="profile-password-hint">La nueva contraseña debe cumplir la política de seguridad de la app. Máximo 72 bytes.</small>
+<label for="profile-repeat-password">Repetí la nueva contraseña</label>
+<input type="password" id="profile-repeat-password" required autocomplete="new-password">
+<div class="profile-actions"><button type="submit" id="profile-password-save">Confirmar cambio</button></div>
+</form>
+<form id="account-delete" class="nested" hidden>
 <p>Se eliminarán tu perfil y los sorteos que organizaste. Se quitarán tus inscripciones pendientes y se anonimizará tu participación en sorteos ya hechos.</p>
 <label for="delete-confirm">Escribí ELIMINAR para confirmar</label>
 <input id="delete-confirm" autocomplete="off" aria-describedby="delete-confirm-help"><small class="field-hint" id="delete-confirm-help">Escribí ELIMINAR en mayúsculas para habilitar el botón.</small>
-<div class="profile-actions"><button type="button" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
-</details>
+<div class="profile-actions"><button type="submit" id="delete-account" class="danger" disabled>Eliminar mi cuenta</button></div>
+</form>
 </dialog>
 <dialog id="opinion-dialog" aria-labelledby="opinion-title">
 <div class="dialog-heading"><h2 id="opinion-title">Compartinos tu opinión</h2><button type="button" id="close-opinion" class="secondary" aria-label="Cerrar opinión" autofocus>×</button></div>
@@ -369,16 +381,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.43">v1.18.43</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.44">v1.18.44</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.43</h2>
+<h2>v1.18.44</h2>
 <ul>
-<li>La lista de participantes se abre desplegada y usa columnas en escritorio y una sola columna en el celular.</li>
+<li>Reorganizamos los botones del perfil y agregamos el cambio de contraseña para cuentas locales y el acceso a la configuración de Google.</li>
 </ul>
 </section>
 </dialog>
@@ -423,6 +435,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.43"></script>
+<script type="module" src="./scripts/app.js?v=1.18.44"></script>
 </body>
 </html>

@@ -43,11 +43,11 @@ const authFixture = `
     updated_at timestamptz, created_at timestamptz default now(), last_sign_in_at timestamptz
   );
   create table auth.identities (user_id uuid references auth.users, provider text, provider_id text);
-  create table auth.sessions (id uuid primary key, user_id uuid references auth.users);
+  create table auth.sessions (id uuid primary key, user_id uuid references auth.users, not_after timestamptz);
   create table auth.audit_log_entries (id uuid primary key, created_at timestamptz, payload jsonb);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+  create function auth.jwt() returns jsonb language sql stable as $ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $;
 `;
 
 async function scalar(db, sql, params = []) {
@@ -95,6 +95,38 @@ async function seedAccounts(db, ids, installSql = schema) {
   await db.query(`insert into auth.identities (user_id,provider,provider_id)
     values ($1,'email',$1::uuid::text), ($2,'google','987654321'), ($3,'email',$3::uuid::text)`, ids);
   await verifyBootstrap(db, ids[2]);
+}
+
+async function verifyOwnPassword(db) {
+  const activeSession = id(80);
+  const otherSession = id(81);
+  const googleSession = id(82);
+  const change = password => scalar(db, 'select public.amigo_change_own_password($1)', [password]);
+  const setSession = session => scalar(db, "select set_config('request.jwt.claims',$1,false)",
+    [JSON.stringify({session_id:session})]);
+  const password = 'Nueva-Clave-123!';
+  await db.query('insert into auth.sessions(id,user_id) values ($1,$2),($3,$2),($4,$5)',
+    [activeSession,newOwner,otherSession,googleSession,newGoogle]);
+  await db.exec('set role anon');
+  await assert.rejects(change(password), /permission denied/);
+  await db.exec('reset role');
+  await login(db,newGoogle);
+  await setSession(googleSession);
+  assert.equal(await change(password),'session_required');
+  await login(db,newOwner);
+  assert.equal(await change(password),'session_required');
+  await setSession(activeSession);
+  assert.equal(await change('abc'),'weak_password');
+  assert.equal(await change(password),'changed');
+  assert.equal(await change(password),'same_password');
+  await setSession(otherSession);
+  assert.equal(await change('Otra-Clave-567!'),'session_required');
+  await db.exec('reset role');
+  assert.equal(await scalar(db,'select id from auth.sessions where user_id=$1',[newOwner]),activeSession);
+  assert.equal(await scalar(db,
+    'select encrypted_password=extensions.crypt($1,encrypted_password) from auth.users where id=$2',
+    [password,newOwner]),true);
+  assert.equal(await scalar(db,"select count(*)::int from amigo.audit where action='auth.password_changed'"),1);
 }
 
 async function verifyFeedback(db) {
@@ -364,6 +396,7 @@ async function run() {
       await assert.rejects(scalar(db, saveAvatar, [user, jpegAvatar + 'A'.repeat(45000)]), /amigo_profiles_avatar_check/);
       await db.exec('reset role');
     }
+    await verifyOwnPassword(destination);
     console.log('Instalación, administrador y migración SQL verificados en dos bases PostgreSQL efímeras.');
   } finally {
     await Promise.all([source.close(), destination.close()]);

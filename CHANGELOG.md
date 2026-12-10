@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.44
+
+- Reorganiza las acciones del perfil, permite cambiar la contraseña local con la sesión iniciada y abre la configuración de contraseña para cuentas de Google.
+- Muestra el formulario de eliminación de cuenta al presionar su botón y conserva la confirmación con ELIMINAR.
+
 ## v1.18.43
 
 - Abre la lista de participantes desplegada para ambos roles y unifica la cuadrícula en escritorio y la lista en celular.

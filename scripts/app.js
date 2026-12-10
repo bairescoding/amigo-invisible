@@ -1592,17 +1592,146 @@ try {
     action(event.submitter,() => saveProfile(false));
   });
   el("avatar-remove").addEventListener("click",() => action(el("avatar-remove"),() => saveProfile(true)));
+  const passwordForm = el("profile-password-form");
+  const passwordOpen = el("profile-password-open");
+  const newPassword = el("profile-new-password");
+  const repeatPassword = el("profile-repeat-password");
+  const passwordStatus = el("profile-password-status");
+  const deleteForm = el("account-delete");
+  const deleteOpen = el("account-delete-open");
+  let passwordRequest = 0;
+  let passwordPolicy = sessionPolicy;
+
+  function passwordMessage(message) {
+    passwordStatus.hidden = !message;
+    passwordStatus.textContent = message;
+  }
+
+  function showPasswordForm(open) {
+    passwordRequest++;
+    passwordForm.reset();
+    repeatPassword.setCustomValidity("");
+    passwordMessage("");
+    passwordForm.hidden = !open;
+    passwordOpen.setAttribute("aria-expanded", String(open));
+  }
+
+  function showDeleteForm(open) {
+    deleteForm.reset();
+    deleteForm.hidden = !open;
+    deleteOpen.setAttribute("aria-expanded", String(open));
+    el("delete-account").disabled = true;
+  }
+
+  function isLocalAccount(user) {
+    return user?.app_metadata?.amigo_auth === "username" && user.email?.endsWith(usernameDomain);
+  }
+
+  passwordOpen.addEventListener("click", () => {
+    if (!accountUser) return;
+    if (!isLocalAccount(accountUser)) {
+      const google = accountUser.app_metadata?.provider === "google" ||
+        accountUser.app_metadata?.providers?.includes("google") ||
+        accountUser.identities?.some(identity => identity.provider === "google");
+      if (google) window.open("https://myaccount.google.com/signinoptions/password", "_blank", "noopener,noreferrer");
+      else passwordMessage("El proveedor con el que ingresaste administra tu contraseña.");
+      return;
+    }
+    const open = passwordForm.hidden;
+    showDeleteForm(false);
+    showPasswordForm(open);
+    if (!open) return;
+    const request = passwordRequest;
+    function showPolicy(policy) {
+      if (!policy) return;
+      newPassword.minLength = policy.min_length;
+      el("profile-password-hint").textContent = passwordHint(policy);
+    }
+    showPolicy(passwordPolicy);
+    newPassword.focus();
+    rpc("password_policy").then(policy => {
+      if (request !== passwordRequest) return;
+      passwordPolicy = policy;
+      showPolicy(policy);
+    }).catch(() => {});
+  });
+
+  for (const input of [newPassword, repeatPassword]) {
+    input.addEventListener("input", () => repeatPassword.setCustomValidity(""));
+  }
+  passwordForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = el("profile-password-save");
+    if (button.disabled || !isLocalAccount(accountUser) || passwordForm.hidden) return;
+    const password = newPassword.value;
+    if (password !== repeatPassword.value) {
+      repeatPassword.setCustomValidity("Las contraseñas no coinciden.");
+      repeatPassword.reportValidity();
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      passwordMessage("La contraseña puede tener hasta 72 bytes.");
+      newPassword.focus();
+      return;
+    }
+    const request = passwordRequest;
+    button.disabled = true;
+    passwordMessage("");
+    try {
+      const outcome = await rpc("change_own_password", {p_password:password});
+      if (request !== passwordRequest) return;
+      if (outcome === "changed") {
+        showPasswordForm(false);
+        passwordOpen.focus();
+        passwordMessage("Contraseña actualizada.");
+      } else if (outcome === "same_password") {
+        passwordMessage("Elegí una contraseña distinta de la actual.");
+        newPassword.focus();
+      } else if (outcome === "weak_password") {
+        passwordMessage("La contraseña no cumple la política de seguridad. " + el("profile-password-hint").textContent);
+        newPassword.focus();
+      } else {
+        showPasswordForm(false);
+        passwordOpen.focus();
+        passwordMessage("Volvé a iniciar sesión para cambiar tu contraseña.");
+      }
+    } catch {
+      if (request === passwordRequest) passwordMessage("No pudimos confirmar el cambio. Volvé a intentar.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  deleteOpen.addEventListener("click", () => {
+    const open = deleteForm.hidden;
+    showPasswordForm(false);
+    showDeleteForm(open);
+    if (open) el("delete-confirm").focus();
+  });
+  profileDialog.addEventListener("close", () => {
+    showPasswordForm(false);
+    showDeleteForm(false);
+  });
   el("delete-confirm").addEventListener("input",() => {
     el("delete-account").disabled = el("delete-confirm").value.trim() !== "ELIMINAR";
   });
-  el("delete-account").addEventListener("click",() => action(el("delete-account"),async () => {
-    if (el("delete-confirm").value.trim() !== "ELIMINAR") return;
-    await rpc("delete_account");
-    if (activityKey) localStorage.removeItem(activityKey);
-    refreshSession(null);
-    await client.auth.signOut({scope:"local"});
-    location.replace(root.href);
-  }));
+  deleteForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (deleteForm.hidden || el("delete-confirm").value.trim() !== "ELIMINAR") return;
+    deleteOpen.disabled = true;
+    try {
+      await action(el("delete-account"), async () => {
+        await rpc("delete_account");
+        if (activityKey) localStorage.removeItem(activityKey);
+        refreshSession(null);
+        await client.auth.signOut({scope:"local"});
+        location.replace(root.href);
+      });
+    } finally {
+      deleteOpen.disabled = false;
+      el("delete-account").disabled = el("delete-confirm").value.trim() !== "ELIMINAR";
+    }
+  });
 
   async function compactDatabase() {
     const {data,error} = await client.functions.invoke("compactar-base",{method:"POST"});
@@ -1676,9 +1805,8 @@ try {
       el("profile-form").reset();
       if (profileDialog.open) profileDialog.close();
 
-      el("account-delete").open = false;
-      el("delete-confirm").value = "";
-      el("delete-account").disabled = true;
+      showPasswordForm(false);
+      showDeleteForm(false);
       el("profile-email").textContent = "";
       el("profile-name").textContent = "";
       el("avatar-picture").removeAttribute("src");
@@ -1745,11 +1873,15 @@ try {
     else reportSession = session;
   });
 
+  function passwordHint(policy) {
+    return "Usá al menos " + policy.min_length + " caracteres" +
+      (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : ".") + " Máximo 72 bytes.";
+  }
+
   async function loadPasswordHint() {
     const policy = await rpc("password_policy");
     if (!registering && el("temporary-password-fields").hidden) return;
-    const hint = "Usá al menos " + policy.min_length + " caracteres" +
-      (policy.complex ? ", con mayúsculas, minúsculas, números y símbolos." : ".") + " Máximo 72 bytes.";
+    const hint = passwordHint(policy);
     el("password-policy-hint").textContent = hint;
     el("login-password").minLength = registering ? policy.min_length : 0;
     el("temporary-new-password").minLength = policy.min_length;
