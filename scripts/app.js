@@ -675,10 +675,12 @@ try {
     const nextEvent = canManage ? current : null;
     if (nextEvent !== manualEvent) {
       manualEditor.reset();
+      manualPanel.open = true;
       manualEvent = nextEvent;
     }
     manualPanel.hidden = !canManage;
     manualEditor.setEnrolled(Boolean(event?.joined));
+    if (canManage) el("manual-members-title").textContent = `Participantes (${event.total})`;
     manualEditor.render(canManage ? event.manual_members ?? [] : []);
   }
 
@@ -698,7 +700,7 @@ try {
   function renderParticipants(event) {
     const participants = event.participant_profiles ?? event.participants?.map(name => ({name}));
     const list = el("participants");
-    if (list.hidden && Array.isArray(participants)) list.open = participants.length <= 10;
+    if (list.hidden && Array.isArray(participants)) list.open = true;
     list.hidden = !Array.isArray(participants) || Boolean(event.owner && event.can_add);
     el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
     el("participants-empty").hidden = participants?.length !== 0;

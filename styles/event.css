@@ -35,22 +35,26 @@
 .calendar-gift { background: #ffd478; color: #382609; }
 .calendar-legend { margin: .65rem 0 0; font-size: .9rem; }
 .calendar-legend > div { padding: .45rem .6rem; }
-#participants {
+:is(#participants,#manual-members) {
   margin-block: .75rem;
   padding: .65rem .85rem;
   border: 1px solid #bddcf5;
   border-radius: .75rem;
   background: #edf7ff;
 }
-#participants-list {
+:is(#participants-list,#manual-member-list) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: .5rem;
   list-style: none;
   padding: 0;
   margin: .7rem 0 0;
 }
-#participants-list li {
+@media (min-width: 760px) {
+  :is(#participants-list,#manual-member-list) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+#manual-member-list > li { min-inline-size: 0; }
+#participants-list > li, #manual-member-list .participant-editor-card {
   display: flex;
   align-items: center;
   gap: .65rem;
@@ -219,9 +223,9 @@
 
 #manual-members { margin-block: 1rem; }
 :is(#manual-member-list,#draft-people):empty { display: none; }
-:is(#manual-member-list,#draft-people) { list-style: none; padding: 0; }
-:is(#manual-member-list,#draft-people) li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-block: .5rem; }
-:is(#manual-member-list,#draft-people) li span { min-width: 0; overflow-wrap: anywhere; }
+#draft-people { list-style: none; padding: 0; }
+#draft-people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-block: .5rem; }
+#draft-people li span { min-width: 0; overflow-wrap: anywhere; }
 
 #enrollment-options { min-inline-size: 0; }
 #link-enrollment { display: inline-block; width: auto; padding: 0; margin-inline-end: .35rem; }
@@ -233,6 +237,8 @@
   gap: .65rem;
   text-align: start;
 }
+#manual-member-list .participant-editor-card { height: 100%; }
+#manual-members .participant-actions { margin-block-start: .75rem; }
 .participant-editor-card .participant-avatar { flex: 0 0 auto; }
 :is(#draft-editor,#manual-member-editor) { margin-top: .65rem; }
 

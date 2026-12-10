@@ -15,9 +15,9 @@
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.18.28">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
-<link rel="stylesheet" href="./styles/event.css?v=1.18.42">
+<link rel="stylesheet" href="./styles/event.css?v=1.18.43">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.18.34">
-<link rel="stylesheet" href="./styles/story.css?v=1.18.39">
+<link rel="stylesheet" href="./styles/story.css?v=1.18.43">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/story/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -265,13 +265,13 @@
 </div>
 </form>
 
-<details id="participants" hidden>
+<details id="participants" open hidden>
 <summary id="participants-title">Participantes</summary>
 <p id="participants-empty" hidden>Todavía no hay personas inscriptas.</p>
 <ul id="participants-list"></ul>
 </details>
-<section id="manual-members" aria-labelledby="manual-members-title" hidden>
-<h3 id="manual-members-title">Gestionar participantes</h3>
+<details id="manual-members" open hidden>
+<summary id="manual-members-title">Participantes</summary>
 <ul id="manual-member-list"></ul>
 <div class="participant-actions">
 <button id="manual-member-add" type="button" class="secondary" aria-controls="manual-member-editor" aria-expanded="false">Agregar persona</button>
@@ -287,7 +287,7 @@
 <button id="manual-member-remove" type="button" class="danger" hidden>Eliminar</button>
 </div>
 </div>
-</section>
+</details>
 <section class="event-calendar" aria-labelledby="calendar-title">
 <h3 id="calendar-title">Calendario del sorteo</h3>
 <div class="calendar-nav">
@@ -369,16 +369,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.42">v1.18.42</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.43">v1.18.43</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.42</h2>
+<h2>v1.18.43</h2>
 <ul>
-<li>En el listado del sorteo, el correo aparece debajo del nombre de cada participante.</li>
+<li>La lista de participantes se abre desplegada y usa columnas en escritorio y una sola columna en el celular.</li>
 </ul>
 </section>
 </dialog>
@@ -423,6 +423,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.42"></script>
+<script type="module" src="./scripts/app.js?v=1.18.43"></script>
 </body>
 </html>

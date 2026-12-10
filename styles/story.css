@@ -206,7 +206,8 @@ body:has(#create-panel:not([hidden])) .quick-nav a[href="#create-panel"],
 #privacy-content h2 { font-size: 1.15rem; margin-block: 1.3rem .4rem; }
 .privacy-page article { position: relative; }
 .privacy-exit { position: absolute; top: .5rem; right: 1rem; font-size: 1.5rem; text-decoration: none; }
-#event #participants, #event #participants-list li, #event #invite-code,
+#event :is(#participants,#manual-members),
+#event #participants-list > li, #event #manual-member-list .participant-editor-card, #event #invite-code,
 .calendar-grid td.calendar-in-range, #calendar-range-label > span {
   background: var(--wash);
   color: var(--ink);

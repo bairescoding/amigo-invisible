@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.43
+
+- Abre la lista de participantes desplegada para ambos roles y unifica la cuadrícula en escritorio y la lista en celular.
+
 ## v1.18.42
 
 - Muestra el correo debajo del nombre en las listas de participantes, con puntos suspensivos cuando no entra.

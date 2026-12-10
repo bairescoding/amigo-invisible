@@ -335,7 +335,7 @@ test("la lista usa el avatar guardado, ofrece iniciales y limpia los datos al oc
   assert.equal(nodes.participants.hidden,true);
   assert.equal(nodes["participants-list"].children.length,0);
   ctx.render({participants:Array(11).fill("Ana Pérez")});
-  assert.equal(nodes.participants.open,false);
+  assert.equal(nodes.participants.open,true);
   ctx.render({participants:null});
   ctx.render({participants:Array(10).fill("Ana Pérez")});
   assert.equal(nodes.participants.open,true);
