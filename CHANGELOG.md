@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.41
+
+- Muestra los nombres de perfil actuales en la gestión de participantes del sorteo.
+
 ## v1.18.40
 
 - Usa correo electrónico y contraseña para cuentas locales y conserva el ingreso por Google.

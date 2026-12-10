@@ -554,17 +554,18 @@ try {
         const name = document.createElement("span");
         card.type = "button";
         card.className = "secondary participant-editor-card";
-        name.textContent = person.name;
-        card.setAttribute("aria-label","Editar a " + person.name);
+        const displayName = person.display_name ?? person.name;
+        name.textContent = displayName;
+        card.setAttribute("aria-label","Editar a " + displayName);
         card.setAttribute("aria-controls",editor.id);
         if (person.editable === false) {
           const identity = document.createElement("span");
           identity.className = "participant-editor-card";
-          identity.append(participantAvatar(person.name,person.avatar),name);
+          identity.append(participantAvatar(displayName,person.avatar),name);
           item.append(identity);
           return item;
         }
-        card.append(participantAvatar(person.name,person.avatar),name);
+        card.append(participantAvatar(displayName,person.avatar),name);
         card.addEventListener("click",() => open(person));
         item.append(card);
         return item;
@@ -618,7 +619,7 @@ try {
     }));
     removeButton.addEventListener("click",() => {
       const person = selected;
-      if (saving || !person || !confirm("¿Eliminar a " + person.name + " de la lista?")) return;
+      if (saving || !person || !confirm("¿Eliminar a " + (person.display_name ?? person.name) + " de la lista?")) return;
       return run(removeButton,() => remove(person));
     });
     editor.addEventListener("keydown",event => {
