@@ -158,9 +158,20 @@ async function verifyReleasedEmails(db) {
   await login(db, newAdmin);
   await assert.rejects(setAccess(newOwner,false), /amigo_reactivation_contact_email_taken/);
   await assert.rejects(setAccess(newGoogle,false), /amigo_reactivation_login_email_taken/);
+  await db.exec('reset role');
+  await db.query('delete from public.amigo_profiles where user_id=$1', [newOwner]);
+  await login(db, newAdmin);
+  await assert.rejects(setAccess(newOwner,false), /amigo_reactivation_contact_email_required/);
   await scalar(db, 'select public.amigo_admin_profile($1,$2,$3)', [newOwner,'Cuenta Local','alternativo@example.test']);
   await setAccess(newOwner,false);
   await setAccess(replacementGoogle,true);
+  await db.exec('reset role');
+  await db.query('update auth.users set email_confirmed_at=null where id=$1', [newGoogle]);
+  await login(db, newAdmin);
+  await assert.rejects(setAccess(newGoogle,false), /amigo_reactivation_login_email_required/);
+  await db.exec('reset role');
+  await db.query('update auth.users set email_confirmed_at=now() where id=$1', [newGoogle]);
+  await login(db, newAdmin);
   await setAccess(newGoogle,false);
 
   await login(db, newOwner);

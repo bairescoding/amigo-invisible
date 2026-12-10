@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.48
+
+- Exigimos un correo válido y disponible al reactivar cuentas, y abrimos la edición del perfil cuando hay que corregir el correo de contacto.
+
 ## v1.18.47
 
 - Liberamos el correo de las cuentas deshabilitadas para nuevas altas locales o con Google.

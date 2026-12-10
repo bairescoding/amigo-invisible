@@ -672,6 +672,13 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         try {
           await rpc("admin_set_account_access",{p_user:row.id,p_block:!blocked});
         } catch (error) {
+          if (error.code === "23514" && error.message === "amigo_reactivation_contact_email_required") {
+            edit.open = true;
+            throw new InputValidationError("Ingresá un correo de contacto válido en Editar usuario y correo. Guardalo antes de habilitar el ingreso.");
+          }
+          if (error.code === "23514" && error.message === "amigo_reactivation_login_email_required") {
+            throw new InputValidationError("Esta cuenta necesita un correo de inicio de sesión válido y verificado. Cambiar el correo de contacto no modifica el de acceso.");
+          }
           if (error.code === "23505" && error.message === "amigo_reactivation_contact_email_taken") {
             edit.open = true;
             throw new InputValidationError("Ese correo ya está asociado a otra cuenta. Cambiá el correo de contacto y volvé a habilitar el ingreso.");
