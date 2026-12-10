@@ -104,6 +104,46 @@ async function seedAccounts(db, ids, installSql = schema) {
   await verifyBootstrap(db, ids[2]);
 }
 
+async function verifyEnrollmentTotals(db) {
+  const open = id(150);
+  const full = id(151);
+  const historical = id(152);
+  await db.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,capacity,drawn_at)
+    values ($1,$4,'Abierto',amigo.today()+10,amigo.today()+3,null,null),
+           ($2,$4,'Cupo completo',amigo.today()+11,amigo.today()+3,2,null),
+           ($3,$4,'Histórico',amigo.today(),amigo.today()-1,null,now())`, [open,full,historical,newOwner]);
+  await db.query(`insert into amigo.events (owner_id,title,gift_date,close_date)
+    select $1,'Página ' || n,amigo.today()+12,amigo.today()+3 from generate_series(1,19) n`, [newOwner]);
+  await db.query(`insert into amigo.members (event_id,full_name,phone,email)
+    values ($1,'Cuenta Google','12345678','google@example.test'),
+           ($1,'Persona Manual','12345678','manual@example.test'),
+           ($2,'Persona Histórica','12345678','historico@example.test')`, [full,historical]);
+  const list = (view, offset = 0) => scalar(db, 'select public.amigo_list_page($1,$2)', [view,offset]);
+
+  await login(db, newOwner);
+  const first = await list('workspace');
+  assert.equal(first.has_more,true);
+  assert.equal(first.rows.length,20);
+  assert.deepEqual(first.rows.slice(0,2).map(row => [row.id,row.total,row.open]),
+    [[open,0,true],[full,2,false]]);
+  const last = await list('workspace',20);
+  assert.equal(last.has_more,false);
+  assert.equal(last.rows.length,1);
+  assert.equal(last.rows[0].total,0);
+  assert.ok(!first.rows.some(row => row.id === last.rows[0].id));
+  assert.deepEqual((await list('history')).rows.map(row => [row.id,row.total,row.open]),
+    [[historical,1,false]]);
+  assert.deepEqual((await list('support')).rows[0],{id:open,title:'Abierto'});
+
+  await login(db, newGoogle);
+  assert.deepEqual((await list('workspace')).rows.map(row => [row.id,row.total]),[[full,2]]);
+  assert.deepEqual((await list('history')).rows,[]);
+  await login(db, newAdmin);
+  assert.deepEqual((await list('workspace')).rows,[]);
+  await db.exec('reset role');
+  await db.query('delete from amigo.events where owner_id=$1',[newOwner]);
+}
+
 async function verifyReleasedEmails(db) {
   const privateDraw = id(120);
   const originalLocalMember = id(121);
@@ -392,6 +432,7 @@ async function run() {
   try {
     await seedAccounts(source, [owner, google, admin], baseline);
     await seedAccounts(destination, [newOwner, newGoogle, newAdmin]);
+    await verifyEnrollmentTotals(destination);
     await verifyFeedback(destination);
     await verifyAdminSupport(destination);
     await verifyIdlePolicy(destination);
