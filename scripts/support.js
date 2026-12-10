@@ -273,8 +273,14 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     const revision = ++revisions[page];
     const view = adminView;
     const adminSupport = page === "admin" && view === "support";
+    const audit = page === "admin" && view === "audit";
     const offset = offsets[page];
     const target = get(selectors[page]);
+    if (audit) {
+      const loading = build("p","Cargando historial de acciones…");
+      loading.setAttribute("role","status");
+      target.replaceChildren(loading);
+    }
     target.setAttribute("aria-busy","true");
     const paginated = page !== "admin" || !["database","security","backup"].includes(view);
     const adminPagination = get("admin-pagination");
@@ -311,7 +317,13 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       if (page === "admin") adminPagination.hidden = !paginated || (offset === 0 && !has_more);
     } catch (error) {
       if (revision === revisions[page]) {
-        target.replaceChildren();
+        if (audit) {
+          const retry = build("button","Reintentar");
+          retry.type = "button";
+          retry.className = "secondary";
+          retry.addEventListener("click",() => load(page));
+          target.replaceChildren(build("p","No pudimos cargar el historial de acciones."),retry);
+        } else target.replaceChildren();
         feedback(errorText(error),"error",error);
       }
     } finally {

@@ -431,7 +431,7 @@ test("la autoinscripción usa la identidad de la sesión y descarta una sesión 
   assert.equal(await pending,null);
 });
 
-test("crear y editar ofrecen Inscribirme debajo de Agregar persona, sin formulario de autoinscripción", () => {
+test("crear y editar ofrecen Inscribirme junto a Agregar persona, sin formulario de autoinscripción", () => {
   for (const prefix of ["draft","manual-member"]) {
     const add = html.indexOf('id="' + prefix + '-add"');
     const self = html.indexOf('id="' + prefix + '-self"');

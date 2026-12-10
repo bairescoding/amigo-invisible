@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v1.18.39
+
+- Ubica Inscribirme junto a Agregar persona y mejora el contraste del ícono de Crear sorteo.
+- Muestra el estado de carga del Historial de acciones y permite reintentar si falla.
+
 ## v1.18.38
 
 - Permite configurar el cierre por inactividad entre 5 y 120 minutos desde Seguridad. Informa cuando un enlace de Administración requiere permisos y evita registrar errores de operaciones canceladas al cerrar sesión.

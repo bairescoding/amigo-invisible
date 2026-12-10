@@ -44,6 +44,11 @@ input, select, textarea { color: var(--ink); border-color: #ad998a; background: 
 .story-icon { font-size: 0; width: 19px; height: 19px; margin-right: 8px; vertical-align: middle; background: center / contain no-repeat; }
 .icon-list.story-icon { background-image: url('../assets/story/list.svg'); }
 .icon-plus.story-icon { background-image: url('../assets/story/plus.svg'); }
+#create-submit .icon-plus {
+  background: currentColor;
+  mask: url('../assets/story/plus.svg') center / contain no-repeat;
+}
+
 .icon-join.story-icon { background-image: url('../assets/story/join.svg'); }
 .icon-history.story-icon { background-image: url('../assets/story/history.svg'); }
 .icon-bell.story-icon { background-image: url('../assets/story/bell.svg'); }
