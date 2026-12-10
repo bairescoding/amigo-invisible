@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.42
+
+- Muestra el correo debajo del nombre en las listas de participantes, con puntos suspensivos cuando no entra.
+
 ## v1.18.41
 
 - Muestra los nombres de perfil actuales en la gestión de participantes del sorteo.

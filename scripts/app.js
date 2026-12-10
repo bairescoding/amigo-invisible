@@ -551,21 +551,20 @@ try {
       el(listId).replaceChildren(...people.map(person => {
         const item = document.createElement("li");
         const card = document.createElement("button");
-        const name = document.createElement("span");
         card.type = "button";
         card.className = "secondary participant-editor-card";
         const displayName = person.display_name ?? person.name;
-        name.textContent = displayName;
+        const label = participantLabel(displayName,person.display_email);
         card.setAttribute("aria-label","Editar a " + displayName);
         card.setAttribute("aria-controls",editor.id);
         if (person.editable === false) {
           const identity = document.createElement("span");
           identity.className = "participant-editor-card";
-          identity.append(participantAvatar(displayName,person.avatar),name);
+          identity.append(participantAvatar(displayName,person.avatar),label);
           item.append(identity);
           return item;
         }
-        card.append(participantAvatar(displayName,person.avatar),name);
+        card.append(participantAvatar(displayName,person.avatar),label);
         card.addEventListener("click",() => open(person));
         item.append(card);
         return item;
@@ -703,14 +702,26 @@ try {
     list.hidden = !Array.isArray(participants) || Boolean(event.owner && event.can_add);
     el("participants-title").textContent = "Participantes" + (participants ? " (" + participants.length + ")" : "");
     el("participants-empty").hidden = participants?.length !== 0;
-    el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar}) => {
+    el("participants-list").replaceChildren(...(participants ?? []).map(({name,avatar,email}) => {
       const item = document.createElement("li");
-      item.append(participantAvatar(name,avatar));
-      const label = document.createElement("span");
-      label.textContent = name;
-      item.append(label);
+      item.append(participantAvatar(name,avatar),participantLabel(name,email));
       return item;
     }));
+  }
+
+  function participantLabel(name,email) {
+    const label = document.createElement("span");
+    label.className = "participant-label";
+    const title = document.createElement("span");
+    title.textContent = name;
+    label.append(title);
+    if (email) {
+      const address = document.createElement("small");
+      address.className = "participant-email";
+      address.textContent = email;
+      label.append(address);
+    }
+    return label;
   }
 
   function participantAvatar(name,avatar) {
