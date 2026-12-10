@@ -15,7 +15,7 @@ const headers = {
   "Access-Control-Allow-Methods":"POST, OPTIONS",
   "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-region, x-sb-client-platform, x-sb-client-platform-version, x-sb-client-runtime, x-sb-client-runtime-version",
   "Cache-Control":"no-store",
-  "X-Amigo-Edge-Release": "7cd26c5e6c851fcb514650a09bf0b0dbd2501795",
+  "X-Amigo-Edge-Release": "bd3619558f229d122aad21c6bbbb29713eb4b743",
   "Vary":"Origin"
 };
 function respond(status:number,code:string) {
