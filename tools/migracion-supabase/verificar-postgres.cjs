@@ -47,7 +47,7 @@ const authFixture = `
   create table auth.audit_log_entries (id uuid primary key, created_at timestamptz, payload jsonb);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  create function auth.jwt() returns jsonb language sql stable as $ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $;
+  create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
 `;
 
 async function scalar(db, sql, params = []) {
