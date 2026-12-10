@@ -669,7 +669,18 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
       const blocked = row.access.blocked;
       submit(access,blocked ? "Habilitar ingreso" : "Deshabilitar ingreso",action,async () => {
         if (!confirm(blocked ? "¿Habilitar el ingreso a esta cuenta?" : "¿Deshabilitar el ingreso a esta cuenta?")) return;
-        await rpc("admin_set_account_access",{p_user:row.id,p_block:!blocked});
+        try {
+          await rpc("admin_set_account_access",{p_user:row.id,p_block:!blocked});
+        } catch (error) {
+          if (error.code === "23505" && error.message === "amigo_reactivation_contact_email_taken") {
+            edit.open = true;
+            throw new InputValidationError("Ese correo ya está asociado a otra cuenta. Cambiá el correo de contacto y volvé a habilitar el ingreso.");
+          }
+          if (error.code === "23505" && error.message === "amigo_reactivation_login_email_taken") {
+            throw new InputValidationError("El correo de inicio de sesión ya está asociado a otra cuenta. Cambiá el correo de acceso antes de habilitar el ingreso.");
+          }
+          throw error;
+        }
         await load("admin");
         feedback(blocked ? "Ingreso habilitado." : "Ingreso deshabilitado.","success");
       });
