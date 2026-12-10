@@ -13,7 +13,7 @@
 <!-- seo: pages-url -->
 <link rel="stylesheet" href="./styles/base.css?v=1.18.11">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
-<link rel="stylesheet" href="./styles/viewport.css?v=1.18.28">
+<link rel="stylesheet" href="./styles/viewport.css?v=1.18.45">
 <link rel="stylesheet" href="./styles/cards.css?v=1.8.1">
 <link rel="stylesheet" href="./styles/event.css?v=1.18.43">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.18.34">
@@ -123,15 +123,17 @@
 <dialog id="login-dialog" aria-labelledby="login-title">
 <div class="dialog-heading"><h2 id="login-title">Iniciar sesión</h2><button type="button" id="close-login" class="secondary" aria-label="Cerrar inicio de sesión">×</button></div>
 <form id="login-form" class="nested">
-<label for="login-email">Correo electrónico</label><input id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>
+<label for="login-email">Correo electrónico</label><input id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required aria-describedby="login-email-help">
+<small class="field-hint" id="login-email-help">Ingresá la dirección de correo con la que te registraste.</small>
 <div id="signup-name-field" hidden><label for="signup-name">Nombre de usuario</label><input id="signup-name" maxlength="100" autocomplete="nickname" disabled aria-describedby="signup-name-help"><small class="field-hint" id="signup-name-help">Podés usar tu nombre y apellido o un seudónimo. Así te van a ver en los sorteos.</small></div>
 <label for="login-password">Contraseña</label><input id="login-password" type="password" autocomplete="current-password" aria-describedby="password-policy-hint" required>
-<small class="field-hint" id="password-policy-hint">Ingresá la contraseña de tu cuenta o la temporal que te dio Administración.</small>
+<small class="field-hint" id="password-policy-hint" hidden></small>
 <div id="temporary-password-fields" hidden>
 <label for="temporary-new-password">Nueva contraseña</label><input id="temporary-new-password" type="password" autocomplete="new-password" aria-describedby="password-policy-hint" disabled>
 <label for="temporary-repeat-password">Repetí la nueva contraseña</label><input id="temporary-repeat-password" type="password" autocomplete="new-password" disabled aria-describedby="temporary-repeat-password-help"><small class="field-hint" id="temporary-repeat-password-help">Ingresá exactamente la misma contraseña nueva.</small>
 </div>
 <div id="repeat-password-field" hidden><label for="repeat-password">Repetí la contraseña</label><input id="repeat-password" type="password" autocomplete="new-password" disabled aria-describedby="repeat-password-help"><small class="field-hint" id="repeat-password-help">Ingresá exactamente la misma contraseña.</small></div>
+<button type="button" id="password-recovery-open" class="secondary google-button" aria-controls="password-recovery-form">Olvidé mi contraseña</button>
 <button type="button" id="google-login" class="secondary google-button">
 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -140,6 +142,13 @@
 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.83l-7.73-6C30.02 37.62 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
 </svg><span>Continuar con Google</span></button>
 <div class="profile-actions"><button type="submit" id="email-submit">Iniciar sesión</button><button type="button" id="auth-mode" class="secondary">Crear una cuenta</button></div>
+</form>
+<form id="password-recovery-form" class="nested" hidden>
+<label for="password-recovery-email">Correo electrónico</label>
+<input id="password-recovery-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required aria-describedby="password-recovery-hint">
+<small class="field-hint" id="password-recovery-hint">Ingresá la dirección de correo con la que te registraste.</small>
+<p id="password-recovery-status" role="status" aria-atomic="true"></p>
+<div class="profile-actions"><button id="password-recovery-submit" type="submit">Continuar</button><button id="password-recovery-back" type="button" class="secondary">Volver al ingreso</button></div>
 </form>
 </dialog>
 <dialog id="join-code-dialog" aria-labelledby="join-code-title">
@@ -381,16 +390,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.44">v1.18.44</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.45">v1.18.45</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.44</h2>
+<h2>v1.18.45</h2>
 <ul>
-<li>Reorganizamos los botones del perfil y agregamos el cambio de contraseña para cuentas locales y el acceso a la configuración de Google.</li>
+<li>Agregamos la recuperación de contraseña desde el ingreso, con pedidos de Soporte para cuentas locales y recuperación oficial para cuentas de Google.</li>
 </ul>
 </section>
 </dialog>
@@ -435,6 +444,6 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.44"></script>
+<script type="module" src="./scripts/app.js?v=1.18.45"></script>
 </body>
 </html>

@@ -290,9 +290,11 @@ function setLoginMode(createAccount) {
   repeat.disabled = !createAccount;
   repeat.required = createAccount;
   el("repeat-password-field").hidden = !createAccount;
-  el("password-policy-hint").textContent = createAccount
-    ? "La contraseña debe cumplir la política de seguridad de la app. Máximo 72 bytes."
-    : "Ingresá la contraseña de tu cuenta o la temporal que te dio Administración.";
+  el("login-email-help").hidden = createAccount;
+  el("password-recovery-open").hidden = createAccount;
+  const hint = el("password-policy-hint");
+  hint.hidden = !createAccount;
+  hint.textContent = createAccount ? "La contraseña debe cumplir la política de seguridad de la app. Máximo 72 bytes." : "";
 }
 function setTemporaryPasswordMode(active) {
   el("temporary-password-fields").hidden = !active;
@@ -304,6 +306,7 @@ function setTemporaryPasswordMode(active) {
   }
   if (active) {
     el("email-submit").textContent = "Cambiar contraseña e iniciar sesión";
+    el("password-policy-hint").hidden = false;
     el("password-policy-hint").textContent = "La nueva contraseña debe cumplir la política de seguridad de la app. Máximo 72 bytes.";
   }
 }
@@ -1891,7 +1894,76 @@ try {
     if (registering) loadPasswordHint().catch(() => {});
   });
 
-  el("login-form").addEventListener("submit",event => {
+  const loginForm = el("login-form");
+  const recoveryForm = el("password-recovery-form");
+  const recoveryEmail = el("password-recovery-email");
+  const recoveryStatus = el("password-recovery-status");
+  const recoverySubmit = el("password-recovery-submit");
+  let recoveryRequest = 0;
+
+  function showPasswordRecovery(open) {
+    recoveryRequest++;
+    recoveryForm.reset();
+    recoveryStatus.textContent = "";
+    recoverySubmit.disabled = false;
+    recoveryEmail.readOnly = false;
+    loginForm.hidden = open;
+    recoveryForm.hidden = !open;
+    if (open) {
+      recoveryEmail.value = el("login-email").value.trim();
+      el("login-password").value = "";
+      el("login-title").textContent = "Recuperar contraseña";
+      recoveryEmail.focus();
+    } else if (loginDialog.open) {
+      setLoginMode(false);
+      el("password-recovery-open").focus();
+    }
+  }
+
+  el("password-recovery-open").addEventListener("click", () => showPasswordRecovery(true));
+  el("password-recovery-back").addEventListener("click", () => showPasswordRecovery(false));
+  loginDialog.addEventListener("close", () => {
+    if (!recoveryForm.hidden) {
+      showPasswordRecovery(false);
+      setLoginMode(false);
+    }
+  });
+  recoveryEmail.addEventListener("input", () => { recoveryStatus.textContent = ""; });
+  recoveryForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (recoverySubmit.disabled || recoveryForm.hidden) return;
+    const email = recoveryEmail.value.trim().toLowerCase();
+    const request = ++recoveryRequest;
+    recoverySubmit.disabled = true;
+    recoveryEmail.readOnly = true;
+    recoveryStatus.textContent = "";
+    try {
+      const result = await rpc("request_password_recovery", {p_email:email});
+      if (request !== recoveryRequest) return;
+      if (result === "google") {
+        location.assign("https://accounts.google.com/signin/recovery");
+        return;
+      }
+      const messages = {
+        invalid_email:"Ingresá una dirección de correo válida.",
+        not_found:"Ese correo no está registrado en Amigo Invisible. Revisá la dirección y volvé a intentar.",
+        requested:"Cargamos un pedido en Soporte. Aguardá a que Administración te contacte por correo con una contraseña temporal.",
+        pending:"Ya hay un pedido registrado para este correo. Aguardá a que Administración te contacte por correo con una contraseña temporal.",
+        rate_limited:"Hay muchos intentos de recuperación. Esperá unos minutos y volvé a intentar."
+      };
+      recoveryStatus.textContent = messages[result] ?? "No pudimos procesar el pedido. Volvé a intentar.";
+      if (result === "not_found" || result === "invalid_email") recoveryEmail.focus();
+    } catch {
+      if (request === recoveryRequest) recoveryStatus.textContent = "No pudimos procesar el pedido. Volvé a intentar.";
+    } finally {
+      if (request === recoveryRequest) {
+        recoverySubmit.disabled = false;
+        recoveryEmail.readOnly = false;
+      }
+    }
+  });
+
+  loginForm.addEventListener("submit",event => {
     event.preventDefault();
     const isRegistration = registering;
     if (isRegistration && !validateRepeatedPassword()) return;

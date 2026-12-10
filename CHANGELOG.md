@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.45
+
+- Agrega recuperación de contraseña desde el ingreso, con solicitud de Soporte para cuentas locales y acceso a la recuperación oficial de Google.
+
 ## v1.18.44
 
 - Reorganiza las acciones del perfil, permite cambiar la contraseña local con la sesión iniciada y abre la configuración de contraseña para cuentas de Google.

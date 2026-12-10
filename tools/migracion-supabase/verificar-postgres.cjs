@@ -97,6 +97,34 @@ async function seedAccounts(db, ids, installSql = schema) {
   await verifyBootstrap(db, ids[2]);
 }
 
+async function verifyPasswordRecovery(db) {
+  const recover = email => scalar(db, 'select public.amigo_request_password_recovery($1)', [email]);
+
+  await login(db,newOwner);
+  await assert.rejects(recover('contacto@example.test'), /permission denied/);
+  await db.exec('reset role; set role anon');
+  await scalar(db, "select set_config('request.jwt.claim.sub','',false)");
+  assert.equal(await recover('correo inválido'),'invalid_email');
+  assert.equal(await recover('ausente@example.test'),'not_found');
+  assert.equal(await recover('google@example.test'),'google');
+  assert.equal(await recover(' CONTACTO@example.test '),'requested');
+  assert.equal(await recover('contacto@example.test'),'pending');
+  await db.exec('reset role');
+
+  const {rows} = await db.query(`select user_id,status,subject,message from amigo.support_requests
+    where source='password_recovery'`);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].user_id,newOwner);
+  assert.equal(rows[0].status,'pendiente');
+  assert.match(rows[0].message,/pantalla de ingreso/);
+  assert.match(rows[0].message,/contacto@example\.test/);
+
+  await db.exec('update amigo.password_recovery_quota set minute_attempts=60,minute_at=date_trunc(\'minute\',now())');
+  await db.exec('set role anon');
+  assert.equal(await recover('ausente@example.test'),'rate_limited');
+  await db.exec('reset role');
+}
+
 async function verifyOwnPassword(db) {
   const activeSession = id(80);
   const otherSession = id(81);
@@ -397,6 +425,7 @@ async function run() {
       await db.exec('reset role');
     }
     await verifyOwnPassword(destination);
+    await verifyPasswordRecovery(destination);
     console.log('Instalación, administrador y migración SQL verificados en dos bases PostgreSQL efímeras.');
   } finally {
     await Promise.all([source.close(), destination.close()]);
