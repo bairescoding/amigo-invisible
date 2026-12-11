@@ -63,7 +63,7 @@ function fixture() {
     between('const quickNav =','const root ='),
     between('  let eventRequest =','  const svgIcon ='),
     between('  let listVersion =','  function errorText'),
-    between('  function refreshVisibleDraws()','\n} catch {\n  hero.hidden')
+    between('  function refreshVisibleDraws()','\n} catch ')
   ].join("\n"),ctx);
   const take = name => {
     const index = calls.findIndex(call=>call.name===name);
