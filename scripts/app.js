@@ -1,5 +1,5 @@
 import { InputValidationError, isInputValidation, fieldValidationMessage } from "./form-validation.js?v=1.18.33";
-import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.50";
+import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.51";
 import { createNotifier } from "./notifications.js?v=1.18.34";
 import { setupSupport } from "./support.js?v=1.18.50";
 import { setupOpinion } from "./opinion.js?v=1.18.31";
@@ -225,6 +225,7 @@ const errorLocations = {
   "date-picker":"Selector de fechas","workspace":"Mis sorteos","history":"Histórico",
   "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
 };
+const loadedJsVersion = "1.18.51";
 let reportError;
 function reportVisibleError(message,dialog,error) {
   if (isInputValidation(error)) return;
@@ -232,7 +233,7 @@ function reportVisibleError(message,dialog,error) {
   const area = dialog && Object.hasOwn(errorLocations,dialog.id) ? errorLocations[dialog.id]
     : signedIn && Object.hasOwn(errorLocations,screen) ? errorLocations[screen]
     : signedIn ? "Mis sorteos" : "Portada";
-  reportError?.(errorDiagnostic(message,error),area);
+  reportError?.(errorDiagnostic(message,error,loadedJsVersion),area);
 }
 const feedback = createNotifier(el("site-notice"),reportVisibleError);
 let invalidFieldPending = false;
@@ -333,6 +334,8 @@ loginDialog.addEventListener("close",() => {
   setLoginMode(false);
 });
 let backendConfigured = false;
+let startupStage = "cargar_cliente";
+let reportSession = null;
 try {
   const {supabaseUrl, supabasePublishableKey} = await import("../config.js");
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) ||
@@ -341,6 +344,11 @@ try {
     throw new Error("Configuración de Supabase incompleta");
   }
   backendConfigured = true;
+  reportError = createErrorReporter({
+    url:supabaseUrl,key:supabasePublishableKey,getSession:() => reportSession,
+    getVersion:() => el("site-version").textContent.trim(),
+    onCreated:user => { if (user === currentUser) void refreshSupportCount(); }
+  });
   const {createClient} = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
   const client = createClient(
     supabaseUrl,
@@ -353,7 +361,6 @@ try {
     return data;
   };
 
-  let reportSession = null;
   const supportLink = el("support-link");
   const supportCount = el("support-count");
   let countRevision = 0;
@@ -375,11 +382,7 @@ try {
       // Un error del contador no genera otro aviso de soporte.
     }
   }
-  reportError = createErrorReporter({
-    url:supabaseUrl,key:supabasePublishableKey,getSession:() => reportSession,
-    getVersion:() => el("site-version").textContent.trim(),
-    onCreated:user => { if (user === currentUser) void refreshSupportCount(); }
-  });
+  startupStage = "preparar_interfaz";
   const drawNotifications = setupDrawNotifications({rpc,getUser:() => currentUser,eventLink,errorText});
   const opinion = setupOpinion({rpc,getUser:() => currentUser,notify:feedback,errorText,reportVisibleError});
 
@@ -1431,9 +1434,11 @@ try {
   const oauthParams = new URLSearchParams(location.hash.slice(1));
   const oauthError = params.has("error") || oauthParams.has("error");
   const oauthCode = params.get("error_code") ?? oauthParams.get("error_code");
+  startupStage = "recuperar_sesion";
   const [{data,error},sessionPolicy] = await Promise.all([
     client.auth.getSession(),rpc("password_policy").catch(() => null)
   ]);
+  startupStage = "procesar_retorno";
   if (params.has("code") || oauthError) {
     const pending = sessionStorage.getItem(pendingKey);
     if (invitationKey(pending)) current = invitationKey(pending);
@@ -1441,6 +1446,7 @@ try {
     sessionStorage.removeItem(pendingKey);
   }
 
+  startupStage = "preparar_interfaz";
   let profile = null;
   let accountUser = null;
   let profileLoad = null;
@@ -1865,7 +1871,9 @@ try {
       loadEvent().catch(problem => { if (currentUser === user) showProblem(problem); });
     },0);
   }
+  startupStage = "aplicar_sesion";
   refreshSession(data.session);
+  startupStage = "habilitar_acceso";
   if (!signedIn && (oauthError || error)) {
     const diagnostic = error ? Object.assign(error,{operation:"auth_get_session"}) :
       {code:oauthCode,operation:"auth_google_callback"};
@@ -2085,13 +2093,15 @@ try {
     refreshVisibleDraws();
     void drawNotifications.refresh();
   });
-} catch {
+} catch (error) {
   hero.hidden = false;
   scheduleRotation();
   if (!backendConfigured) {
     el("join-code-guest").disabled = true;
     el("setup-note").hidden = false;
   } else {
-    feedback("El inicio de sesión no está disponible en este momento.","error");
+    feedback("El inicio de sesión no está disponible en este momento.","error",{
+      message:error?.message,code:error?.code,name:error?.name,operation:startupStage
+    });
   }
 }

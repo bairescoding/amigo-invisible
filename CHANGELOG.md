@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.51
+
+- Los reportes automáticos incluyen la etapa del fallo, el código de error sanitizado y la versión de JavaScript cargada.
+
 ## v1.18.50
 
 - Generamos contraseñas temporales de 12 caracteres, válidas durante 24 horas para un solo cambio.

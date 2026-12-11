@@ -40,11 +40,28 @@ const permissionCodes = new Set([
   "session_expired","session_not_found","access_denied","user_banned","forbidden","unauthorized"
 ]);
 
-export function errorDiagnostic(message,error) {
-  if (isConnectionError(error?.message)) return "";
-  if (!permissionCodes.has(error?.code)) return message;
-  // La operación proviene del código de la aplicación, nunca del mensaje remoto.
-  const operation = /^[a-z][a-z0-9_-]{0,63}$/.test(error.operation ?? "")
-    ? error.operation.replace(/[_-]/g," ") : "desconocida";
-  return message + " Operación: " + operation + ". Código: " + error.code + ".";
+const knownErrorCodes = new Set([
+  ...permissionCodes,
+  "invalid_credentials","over_request_rate_limit","request_timeout","unexpected_failure",
+  "validation_failed","bad_code_verifier","flow_state_expired","flow_state_not_found",
+  "refresh_token_not_found","refresh_token_already_used","provider_disabled",
+  "email_exists","23505","23503","23502","P0001","PGRST116","PGRST202","PGRST204"
+]);
+
+const knownErrorNames = new Map([
+  ["TypeError","TypeError"], ["ReferenceError","ReferenceError"], ["RangeError","RangeError"],
+  ["SyntaxError","SyntaxError"], ["SecurityError","SecurityError"], ["QuotaExceededError","StorageQuota"],
+  ["AbortError","AbortError"], ["NotAllowedError","NotAllowedError"], ["InvalidStateError","InvalidStateError"]
+]);
+
+export function errorDiagnostic(message,error,loadedJsVersion) {
+  if (isConnectionError(message) || isConnectionError(error?.message) || isConnectionError(error?.code)) return "";
+  const stage = /^[a-z][a-z0-9_-]{0,63}$/.test(error?.operation ?? "")
+    ? error.operation.replace(/[_-]/g," ") : "sin etapa específica";
+  const code = knownErrorCodes.has(error?.code) ? error.code.replace(/_/g," ")
+    : knownErrorNames.get(error?.name) ?? "sin código reconocido";
+  const version = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(loadedJsVersion ?? "")
+    ? "v" + loadedJsVersion : "desconocida";
+  const detail = "Etapa: " + stage + ". Código: " + code + ". JavaScript: " + version + ".";
+  return diagnosticText(message).slice(0,500 - detail.length - 1) + " " + detail;
 }
