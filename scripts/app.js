@@ -1,7 +1,7 @@
 import { InputValidationError, isInputValidation, fieldValidationMessage } from "./form-validation.js?v=1.18.33";
-import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.35";
+import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.50";
 import { createNotifier } from "./notifications.js?v=1.18.34";
-import { setupSupport } from "./support.js?v=1.18.39";
+import { setupSupport } from "./support.js?v=1.18.50";
 import { setupOpinion } from "./opinion.js?v=1.18.31";
 import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
@@ -1986,7 +1986,7 @@ try {
       feedback("Ingresá el nombre que querés mostrar en los sorteos.","validation");
       return;
     }
-    const temporary = !isRegistration && /^AI-[a-f0-9]{40}$/.test(password);
+    const temporary = !isRegistration && /^AI-(?:[a-f0-9]{40}|[A-Za-z0-9_-]{9})$/.test(password);
     if (temporary && el("temporary-password-fields").hidden) {
       setTemporaryPasswordMode(true);
       loadPasswordHint().catch(() => {});

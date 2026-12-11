@@ -97,7 +97,7 @@ async function signIn(contactEmail:string,password:unknown,nextPassword:unknown)
   const client = createPasswordClient();
   let effectivePassword = password;
   if (nextPassword !== undefined) {
-    if (typeof alias !== "string" || !/^AI-[a-f0-9]{40}$/.test(password)) return respond(401,"invalid_credentials");
+    if (typeof alias !== "string" || !/^AI-(?:[a-f0-9]{40}|[A-Za-z0-9_-]{9})$/.test(password)) return respond(401,"invalid_credentials");
     if (typeof nextPassword !== "string" || new TextEncoder().encode(nextPassword).length > 72) {
       return respond(400,"weak_password");
     }

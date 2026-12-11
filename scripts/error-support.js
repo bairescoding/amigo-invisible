@@ -6,7 +6,7 @@ export function diagnosticText(value) {
   return String(value ?? "")
     .replace(/\b(?:authorization|bearer|token|(?:access|refresh)[_-]?token|password|contraseña|api[_-]?key|client[_-]?secret|secret|cookie)["']?\s*[:=]\s*(?:bearer\s+)?(?:"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|[^\s<>"',;]+)/gi,"[credencial omitida]")
     .replace(/\b(?:https?|postgres(?:ql)?|wss?):\/\/[^\s<>"']+/gi,"[URL omitida]")
-    .replace(/\b(?:bearer\s+\S+|AI-[a-f0-9]{40}|sb_[\w-]{16,}|[\w-]{20,}(?:\.[\w-]{10,})*)\b/gi,"[identificador omitido]")
+    .replace(/\bAI-(?:[a-f0-9]{40}|[A-Za-z0-9_-]{9})(?![\w-])|\b(?:bearer\s+\S+|sb_[\w-]{16,}|[\w-]{20,}(?:\.[\w-]{10,})*)\b/gi,"[identificador omitido]")
     .replace(/[^\s<>()"']+@[^\s<>()"']+/g,"[correo omitido]")
     .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi,"[identificador omitido]")
     .replace(/\b[A-Z0-9]{12}\b/g,"[código omitido]")

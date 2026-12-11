@@ -7,7 +7,7 @@ const ivBytes = 12;
 
 export function validBackupPhrase(phrase, policy) {
   return [...phrase].length >= policy.min_length && encoder.encode(phrase).length <= 72 &&
-    !/^AI-[a-f0-9]{40}$/.test(phrase) && (!policy.complex ||
+    !/^AI-(?:[a-f0-9]{40}|[A-Za-z0-9_-]{9})$/.test(phrase) && (!policy.complex ||
       (/[A-Z]/.test(phrase) && /[a-z]/.test(phrase) && /[0-9]/.test(phrase) &&
         /[^\p{L}\p{N}\p{White_Space}]/u.test(phrase)));
 }

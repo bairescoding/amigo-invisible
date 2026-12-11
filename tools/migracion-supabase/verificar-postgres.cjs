@@ -297,6 +297,31 @@ async function verifyOwnPassword(db) {
   assert.equal(await scalar(db,"select count(*)::int from amigo.audit where action='auth.password_changed'"),1);
 }
 
+async function verifyTemporaryPassword(db) {
+  const alias = await scalar(db, "select split_part(email,'@',1) from auth.users where id=$1", [newOwner]);
+  const issue = () => scalar(db, 'select public.amigo_admin_issue_password($1)', [newOwner]);
+  const redeem = temporary => scalar(db, 'select public.amigo_finish_password_reset($1,$2,$3)',
+    [alias,temporary,'Clave-Definitiva-248!']);
+  await login(db,newAdmin);
+  const temporary = await issue();
+  assert.match(temporary,/^AI-[A-Za-z0-9_-]{9}$/);
+  await db.exec('reset role');
+  assert.equal(await scalar(db,
+    "select expires_at between now()+interval '23 hours 59 minutes' and now()+interval '24 hours' from amigo.password_resets where user_id=$1",
+    [newOwner]),true);
+  await db.exec('set role anon');
+  assert.equal(await redeem(temporary),true);
+  assert.equal(await redeem(temporary),false);
+  await db.exec('reset role');
+
+  const legacy = 'AI-' + 'a'.repeat(40);
+  await db.query(`insert into amigo.password_resets(user_id,secret_hash,expires_at)
+    values ($1,extensions.digest($2::text,'sha256'),now()-interval '1 second')`, [newOwner,legacy]);
+  assert.equal(await redeem(legacy),false);
+  await db.query("update amigo.password_resets set expires_at=now()+interval '1 hour' where user_id=$1", [newOwner]);
+  assert.equal(await redeem(legacy),true);
+}
+
 async function verifyFeedback(db) {
   await db.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date)
     values ($1,$2,'Feedback de prueba',amigo.today()+10,amigo.today()-1)`, [event,newOwner]);
@@ -566,6 +591,7 @@ async function run() {
       await db.exec('reset role');
     }
     await verifyOwnPassword(destination);
+    await verifyTemporaryPassword(destination);
     await verifyPasswordRecovery(destination);
     await verifyReleasedEmails(destination);
     console.log('Instalación, administrador y migración SQL verificados en dos bases PostgreSQL efímeras.');

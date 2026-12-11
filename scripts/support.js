@@ -1,6 +1,6 @@
 import { InputValidationError } from "./form-validation.js?v=1.18.33";
 import { reactions } from "./opinion.js?v=1.18.17";
-import { validBackupPhrase, encryptBackup, decryptBackup, downloadBackup } from "./backup.js?v=1.18.8";
+import { validBackupPhrase, encryptBackup, decryptBackup, downloadBackup } from "./backup.js?v=1.18.50";
 export function adminEditRules(row, close, today) {
   const changed = close !== row.close_date;
   return {

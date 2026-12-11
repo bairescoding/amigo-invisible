@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.50
+
+- Generamos contraseñas temporales de 12 caracteres, válidas durante 24 horas para un solo cambio.
+
 ## v1.18.49
 
 - Las tarjetas de sorteos muestran la cantidad de inscriptos y el total al cerrar la inscripción.
