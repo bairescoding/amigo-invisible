@@ -225,7 +225,7 @@ const errorLocations = {
   "date-picker":"Selector de fechas","workspace":"Mis sorteos","history":"Histórico",
   "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
 };
-const loadedJsVersion = "1.18.58";
+const loadedJsVersion = "1.18.59";
 let reportError;
 function reportVisibleError(message,dialog,error) {
   if (isInputValidation(error)) return;
@@ -355,9 +355,52 @@ try {
     supabasePublishableKey,
     { auth: { flowType: "pkce", detectSessionInUrl: true } }
   );
+  const sessionReads = new Set([
+    "event_detail","feedback_next","is_admin","list_page","notification_page",
+    "panel_page","resolve_code","support_open_count"
+  ]);
+  let sessionRevision = 0;
+  let sessionCheck;
+
+  function readSession() {
+    if (!sessionCheck) {
+      const pending = client.auth.getSession().finally(() => {
+        if (sessionCheck === pending) sessionCheck = null;
+      });
+      sessionCheck = pending;
+    }
+    return sessionCheck;
+  }
+
+  async function readWithSession(request,operation) {
+    const user = currentUser;
+    const revision = sessionRevision;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const {data,error} = await readSession();
+      if (user !== currentUser || revision !== sessionRevision) return;
+      if (error && error.name !== "AuthSessionMissingError") {
+        throw Object.assign(error,{operation});
+      }
+      const session = data?.session;
+      if (!session?.access_token || session.user?.id !== user) {
+        endSession();
+        return;
+      }
+
+      const result = await request().setHeader("Authorization","Bearer " + session.access_token);
+      if (user !== currentUser || revision !== sessionRevision) return;
+      if (result.status === 401 && attempt === 0) continue;
+      if (result.error) throw Object.assign(result.error,{operation});
+      return result.data;
+    }
+  }
+
   const rpc = async (name,args) => {
-    const {data,error} = await client.rpc("amigo_" + name,args);
-    if (error) throw Object.assign(error,{operation:"rpc_" + name});
+    const operation = "rpc_" + name;
+    const request = () => client.rpc("amigo_" + name,args);
+    if (currentUser && sessionReads.has(name)) return readWithSession(request,operation);
+    const {data,error} = await request();
+    if (error) throw Object.assign(error,{operation});
     return data;
   };
 
@@ -1498,10 +1541,12 @@ try {
   }
 
   async function loadProfile(user) {
-    const {data,error} = await client.from("amigo_profiles").select("display_name,avatar,contact_email")
-      .eq("user_id",user.id).maybeSingle();
-    if (currentUser !== user.id) return;
-    if (error) throw error;
+    const data = await readWithSession(
+      () => client.from("amigo_profiles").select("display_name,avatar,contact_email")
+        .eq("user_id",user.id).maybeSingle(),
+      "cargar_perfil"
+    );
+    if (currentUser !== user.id || data === undefined) return;
     profile = data;
     renderProfile(user,profile);
   }
@@ -1777,6 +1822,10 @@ try {
 
   function refreshSession(session) {
     const nextUser = session?.user?.id ?? null;
+    if (nextUser !== currentUser) {
+      sessionRevision++;
+      sessionCheck = null;
+    }
     if (nextUser !== currentUser || !nextUser) {
       closeReveal();
       closeExclusions();
@@ -1871,6 +1920,12 @@ try {
       loadEvent().catch(problem => { if (currentUser === user) showProblem(problem); });
     },0);
   }
+  function endSession() {
+    if (!signedIn) return;
+    refreshSession(null);
+    feedback("La sesión se cerró. Volvé a iniciar sesión para continuar.","info");
+  }
+
   startupStage = "aplicar_sesion";
   refreshSession(data.session);
   startupStage = "habilitar_acceso";
@@ -1886,6 +1941,10 @@ try {
   }
   client.auth.onAuthStateChange((event,session) => {
     if (event === "INITIAL_SESSION") return;
+    if (event === "SIGNED_OUT") {
+      endSession();
+      return;
+    }
     if ((session?.user?.id ?? null) !== currentUser) refreshSession(session);
     else reportSession = session;
   });

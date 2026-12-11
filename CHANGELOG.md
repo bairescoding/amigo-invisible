@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.59
+
+- El inicio de sesión espera la confirmación del acceso antes de cargar tus sorteos y actualiza la pantalla si cerrás sesión en otra pestaña.
+
 ## v1.18.58
 
 - Administración puede revisar y entregar una copia individual desde el pedido de datos personales.
