@@ -1,6 +1,10 @@
 <section id="support" hidden aria-labelledby="support-title">
 <div class="dialog-heading"><h2 id="support-title" tabindex="-1">Soporte</h2><button type="button" id="close-support" class="secondary" aria-label="Cerrar soporte">×</button></div>
 <form id="support-form" class="nested">
+<label for="support-type">Tipo de pedido</label>
+<select id="support-type"><option value="general">Consulta general</option><option value="personal-data">Solicitar mis datos personales</option></select>
+<p id="support-personal-data-help" hidden>Administración recibirá tu pedido de una copia de tus datos personales. Podés seguirlo en Mis pedidos.</p>
+<div id="support-general-fields">
 <label for="support-event">Sorteo relacionado</label><select id="support-event"><option value="">Consulta general</option></select>
 <div class="profile-actions" id="support-draw-pages" hidden><button type="button" class="secondary" id="support-draw-prev">Sorteos anteriores</button><button type="button" class="secondary" id="support-draw-next">Sorteos siguientes</button></div>
 <label for="support-subject">Asunto</label><input id="support-subject" maxlength="100" required aria-describedby="support-subject-help"><small class="field-hint" id="support-subject-help">Obligatorio. Hasta 100 caracteres.</small>
@@ -8,6 +12,7 @@
 <label for="support-attachment">Captura del error (opcional)</label>
 <input type="file" id="support-attachment" accept="image/jpeg,image/png,image/webp" aria-describedby="support-attachment-help">
 <small id="support-attachment-help">JPG, PNG o WebP de hasta 1 MB. Revisá que la captura no muestre datos sensibles.</small>
+</div>
 <div class="profile-actions"><button>Enviar pedido</button></div>
 </form>
 <h3>Mis pedidos</h3>

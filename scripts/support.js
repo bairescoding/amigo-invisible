@@ -815,15 +815,31 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     return {cells,controls:[details,deletion],mobile};
   }
 
-  get("support-form").addEventListener("submit",event => {
+  const supportForm = get("support-form");
+  const supportType = get("support-type");
+  const supportSubject = get("support-subject");
+  const supportMessage = get("support-message");
+
+  function updateSupportFields() {
+    const personalData = supportType.value === "personal-data";
+    get("support-general-fields").hidden = personalData;
+    get("support-personal-data-help").hidden = !personalData;
+    supportSubject.required = !personalData;
+    supportMessage.required = !personalData;
+  }
+
+  supportType.addEventListener("change",updateSupportFields);
+  updateSupportFields();
+  supportForm.addEventListener("submit",event => {
     event.preventDefault();
     action(event.submitter,async () => {
-      const file = get("support-attachment").files[0];
-      const subject = get("support-subject").value.trim();
-      const message = get("support-message").value.trim();
+      const personalData = supportType.value === "personal-data";
+      const file = personalData ? null : get("support-attachment").files[0];
+      const subject = personalData ? "Solicitud de datos personales" : supportSubject.value.trim();
+      const message = personalData ? "Solicito una copia de mis datos personales." : supportMessage.value.trim();
       if (!subject) throw new InputValidationError("Ingresá el asunto del pedido.");
       if (!message) throw new InputValidationError("Contanos qué necesitás en el campo del mensaje.");
-      const params = {p_subject:subject,p_message:message,p_event:eventPicker.value || null};
+      const params = {p_subject:subject,p_message:message,p_event:personalData ? null : (eventPicker.value || null)};
       if (file) {
         params.p_attachment = await readScreenshot(file);
         await rpc("support_create_with_attachment",params);
@@ -831,7 +847,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         await rpc("support_create",params);
       }
       void refreshSupportCount();
-      get("support-form").reset();
+      supportForm.reset();
+      updateSupportFields();
       offsets.support = 0;
       await load("support");
       feedback("Pedido enviado a administración.","success");
@@ -896,7 +913,8 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         offsets[page] = 0;
         get(selectors[page]).replaceChildren();
       }
-      get("support-form").reset();
+      supportForm.reset();
+      updateSupportFields();
       adminView = null;
       eventPicker.replaceChildren(new Option("Consulta general",""));
       eventsVersion = "";

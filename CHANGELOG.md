@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.57
+
+- Agregamos en Soporte un tipo de pedido para solicitar una copia de tus datos personales.
+
 ## v1.18.56
 
 - Aclaramos cómo interviene Administración cuando pedís recuperar el acceso a tu cuenta.

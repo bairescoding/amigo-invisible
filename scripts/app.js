@@ -1,7 +1,7 @@
 import { InputValidationError, isInputValidation, fieldValidationMessage } from "./form-validation.js?v=1.18.33";
 import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.51";
 import { createNotifier } from "./notifications.js?v=1.18.34";
-import { setupSupport } from "./support.js?v=1.18.50";
+import { setupSupport } from "./support.js?v=1.18.57";
 import { setupOpinion } from "./opinion.js?v=1.18.31";
 import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
@@ -225,7 +225,7 @@ const errorLocations = {
   "date-picker":"Selector de fechas","workspace":"Mis sorteos","history":"Histórico",
   "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
 };
-const loadedJsVersion = "1.18.56";
+const loadedJsVersion = "1.18.57";
 let reportError;
 function reportVisibleError(message,dialog,error) {
   if (isInputValidation(error)) return;
