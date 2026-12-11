@@ -15,7 +15,7 @@ const headers = {
   "Access-Control-Allow-Methods":"POST, OPTIONS",
   "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-region, x-sb-client-platform, x-sb-client-platform-version, x-sb-client-runtime, x-sb-client-runtime-version",
   "Cache-Control":"no-store",
-  "X-Amigo-Edge-Release": "2bbc0c369984eadcd9a6ecaae6fa4375d6917a55",
+  "X-Amigo-Edge-Release": "a9bdcf8160df11a9098edd14f7238debf2799422",
   "Vary":"Origin"
 };
 function respond(status:number,code:string) {
@@ -98,7 +98,7 @@ async function signIn(contactEmail:string,password:unknown,nextPassword:unknown)
   const client = createPasswordClient();
   let effectivePassword = password;
   if (nextPassword !== undefined) {
-    if (typeof alias !== "string" || !/^AI-[a-f0-9]{40}$/.test(password)) return respond(401,"invalid_credentials");
+    if (typeof alias !== "string" || !/^AI-(?:[a-f0-9]{40}|[A-Za-z0-9_-]{9})$/.test(password)) return respond(401,"invalid_credentials");
     if (typeof nextPassword !== "string" || new TextEncoder().encode(nextPassword).length > 72) {
       return respond(400,"weak_password");
     }
