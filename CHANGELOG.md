@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.53
+
+- El historial de Administración registra cuándo el usuario completa el restablecimiento con su contraseña temporal.
+
 ## v1.18.52
 
 - Al revelar tu amigo invisible, mostramos el nombre visible de su perfil. Si no está disponible, usamos el nombre registrado en el sorteo.

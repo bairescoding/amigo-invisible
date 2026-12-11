@@ -62,6 +62,8 @@ const auditLabels = {
   "auth.password_policy_updated":"Actualizó la política de contraseñas",
   "auth.idle_policy_updated":"Cambió el tiempo de inactividad",
   "auth.password_reset_by_admin":"Restableció una contraseña",
+  "auth.password_reset_completed":"Completó el restablecimiento de su contraseña",
+  "auth.password_changed":"Cambió su contraseña",
   "auth.login":"Inició sesión","auth.logout":"Cerró sesión","auth.user_signedup":"Registró una cuenta","auth.user_deleted":"Eliminó una cuenta"
 };
 function card(title,detail) {

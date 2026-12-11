@@ -225,7 +225,7 @@ const errorLocations = {
   "date-picker":"Selector de fechas","workspace":"Mis sorteos","history":"Histórico",
   "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
 };
-const loadedJsVersion = "1.18.52";
+const loadedJsVersion = "1.18.53";
 let reportError;
 function reportVisibleError(message,dialog,error) {
   if (isInputValidation(error)) return;

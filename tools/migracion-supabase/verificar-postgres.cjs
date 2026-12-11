@@ -309,17 +309,24 @@ async function verifyTemporaryPassword(db) {
   assert.equal(await scalar(db,
     "select expires_at between now()+interval '23 hours 59 minutes' and now()+interval '24 hours' from amigo.password_resets where user_id=$1",
     [newOwner]),true);
+  const completions = () => scalar(db, `select count(*)::int from amigo.audit
+    where action='auth.password_reset_completed' and actor=$1 and target=$1`, [newOwner]);
+  assert.equal(await completions(),0);
   await db.exec('set role anon');
   assert.equal(await redeem(temporary),true);
   assert.equal(await redeem(temporary),false);
   await db.exec('reset role');
 
+  assert.equal(await completions(),1);
+
   const legacy = 'AI-' + 'a'.repeat(40);
   await db.query(`insert into amigo.password_resets(user_id,secret_hash,expires_at)
     values ($1,extensions.digest($2::text,'sha256'),now()-interval '1 second')`, [newOwner,legacy]);
   assert.equal(await redeem(legacy),false);
+  assert.equal(await completions(),1);
   await db.query("update amigo.password_resets set expires_at=now()+interval '1 hour' where user_id=$1", [newOwner]);
   assert.equal(await redeem(legacy),true);
+  assert.equal(await completions(),2);
 }
 
 async function verifyFeedback(db) {
