@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.55
+
+- Precisamos la región de Supabase, la conservación de los registros y el contacto de privacidad.
+
 ## v1.18.54
 
 - Actualizamos la política de privacidad para explicar el acceso a cuentas, los sorteos, las notificaciones, el soporte y los respaldos.
