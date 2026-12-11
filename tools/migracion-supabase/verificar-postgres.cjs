@@ -535,7 +535,7 @@ async function run() {
     const getRecipient = 'select public.amigo_recipient($1)';
     for (const [uid, isOwner, ownRecipient] of [
       [newOwner, true, 'Persona Dos'],
-      [newGoogle, false, 'Persona Uno'],
+      [newGoogle, false, 'local'],
       [newAdmin, false, null],
     ]) {
       await login(destination, uid);
@@ -554,6 +554,17 @@ async function run() {
       await assert.rejects(destination.query(sql, [event]), /permission denied/);
     }
     await destination.exec('reset role');
+    await destination.query(
+      "insert into public.amigo_profiles (user_id,display_name,contact_email) values ($1,'Sol','google@example.test')", [newGoogle]);
+    await login(destination, newOwner);
+    assert.equal((await scalar(destination, getRecipient, [event])).name, 'Sol');
+    await destination.exec('reset role');
+    await destination.query(
+      "update public.amigo_profiles set display_name='Sole' where user_id=$1", [newGoogle]);
+    await login(destination, newOwner);
+    assert.equal((await scalar(destination, getRecipient, [event])).name, 'Sole');
+    await destination.exec('reset role');
+    await destination.query('delete from public.amigo_profiles where user_id=$1', [newGoogle]);
     await destination.query('update amigo.events set gift_date=amigo.today() where id=$1', [event]);
     for (const [uid, canSeePairs] of [[newOwner, true], [newGoogle, true], [newAdmin, false]]) {
       await login(destination, uid);

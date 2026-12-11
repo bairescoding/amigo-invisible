@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.52
+
+- Al revelar tu amigo invisible, mostramos el nombre visible de su perfil. Si no está disponible, usamos el nombre registrado en el sorteo.
+
 ## v1.18.51
 
 - Los reportes automáticos incluyen la etapa del fallo, el código de error sanitizado y la versión de JavaScript cargada.
