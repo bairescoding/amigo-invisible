@@ -377,6 +377,67 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     return item;
   }
 
+  function personalDataControls(page,row) {
+    const controls = build("div");
+    if (page === "support") {
+      const download = build("button","Descargar mis datos");
+      download.type = "button";
+      download.className = "secondary";
+      download.addEventListener("click",() => action(download,async () => {
+        const report = await rpc("support_personal_data",{p_id:row.id,p_action:"download"});
+        if (!report) {
+          feedback("La copia todavía no está disponible en este pedido.","info");
+          return;
+        }
+        const file = new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"});
+        downloadBackup(file,"mis-datos-amigo-invisible.json");
+      }));
+      controls.append(centeredActions(download));
+      return controls;
+    }
+
+    const preview = build("button","Revisar copia de datos personales");
+    const deliver = build("button","Entregar copia al titular");
+    const report = build("textarea");
+    report.rows = 12;
+    report.readOnly = true;
+    report.setAttribute("aria-label","Vista previa de la copia de datos personales");
+    report.hidden = deliver.hidden = true;
+    for (const button of [preview,deliver]) {
+      button.type = "button";
+      button.className = "secondary";
+    }
+    let review = null;
+    preview.addEventListener("click",() => action(preview,async () => {
+      review = null;
+      report.value = "";
+      report.hidden = deliver.hidden = true;
+      const result = await rpc("support_personal_data",{p_id:row.id,p_action:"preview"});
+      if (result.delivered) {
+        feedback("La copia ya fue entregada.","info");
+        return;
+      }
+      report.value = JSON.stringify(result.report,null,2);
+      review = result.review;
+      report.hidden = deliver.hidden = false;
+    }));
+    deliver.addEventListener("click",() => action(deliver,async () => {
+      if (!review) return;
+      const token = review;
+      review = null;
+      report.value = "";
+      report.hidden = deliver.hidden = true;
+      await rpc("support_personal_data",{p_id:row.id,p_action:"deliver",p_review:token});
+      void refreshSupportCount();
+      if (controls.isConnected) {
+        await load("admin",row.id);
+        feedback("Copia entregada en el pedido.","success");
+      }
+    }));
+    controls.append(centeredActions(preview),report,centeredActions(deliver));
+    return controls;
+  }
+
   function conversation(page,row,openTicket) {
     const item = ticketCard(row,page === "admin");
     const detail = build("details");
@@ -451,6 +512,9 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         downloadScreenshot(await rpc("support_attachment",{p_id:row.id}));
       }));
       item.append(centeredActions(attachment));
+    }
+    if (row.subject === "Solicitud de datos personales" && row.message === "Solicito una copia de mis datos personales.") {
+      item.append(personalDataControls(page,row));
     }
     item.append(detail);
     return item;

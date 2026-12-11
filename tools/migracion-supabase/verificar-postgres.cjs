@@ -436,6 +436,40 @@ async function verifyAdminSupport(db) {
   await db.query("delete from amigo.support_requests where subject like 'Prueba %'");
 }
 
+async function verifyPersonalDataDelivery(db) {
+  const operation = (ticket,action,review=null) =>
+    scalar(db,'select public.amigo_support_personal_data($1,$2,$3)',[ticket,action,review]);
+  const create = (subject,message) =>
+    scalar(db,'select public.amigo_support_create($1,$2,null)',[subject,message]);
+
+  await login(db,newOwner);
+  const ticket = await create('Solicitud de datos personales','Solicito una copia de mis datos personales.');
+  const general = await create('Consulta general','Texto que puede mencionar a otra persona.');
+  assert.equal(await operation(ticket,'download'),null);
+  await assert.rejects(operation(ticket,'preview'),/reservado/);
+  await login(db,newAdmin);
+  await assert.rejects(operation(general,'preview'),/solicitud de datos válida/);
+  const preview = await operation(ticket,'preview');
+  assert.equal(preview.report.pedidos_de_soporte.length,2);
+  assert.doesNotMatch(JSON.stringify(preview.report),/Texto que puede mencionar|encrypted_password|recipient/);
+  await assert.rejects(operation(ticket,'deliver','invalid'),/Volvé a generar/);
+  assert.deepEqual(await operation(ticket,'deliver',preview.review),{delivered:true});
+  assert.deepEqual(await operation(ticket,'deliver',preview.review),{delivered:true});
+  assert.equal(await operation(ticket,'download'),null);
+  await login(db,newGoogle);
+  assert.equal(await operation(ticket,'download'),null);
+  await login(db,newOwner);
+  const delivered = await operation(ticket,'download');
+  assert.ok(delivered.fecha_de_entrega);
+  delete delivered.fecha_de_entrega;
+  assert.deepEqual(delivered,preview.report);
+  await db.exec('reset role');
+  assert.equal(await scalar(db,'select status from amigo.support_requests where id=$1',[ticket]),'resuelto');
+  assert.equal(Number(await scalar(db,'select count(*) from amigo.support_replies where ticket_id=$1',[ticket])),1);
+  await db.query('delete from amigo.support_requests where id in ($1,$2)',[ticket,general]);
+  assert.equal(Number(await scalar(db,'select count(*) from amigo.personal_data_deliveries where ticket_id=$1',[ticket])),0);
+}
+
 async function verifyIdlePolicy(db) {
   const policy = () => scalar(db,"select public.amigo_password_policy()");
   const setIdle = minutes => scalar(db,"select public.amigo_admin_idle_policy($1)",[minutes]);
@@ -467,6 +501,7 @@ async function run() {
     await verifyEnrollmentTotals(destination);
     await verifyFeedback(destination);
     await verifyAdminSupport(destination);
+    await verifyPersonalDataDelivery(destination);
     await verifyIdlePolicy(destination);
     await source.query(`insert into amigo.events (id,owner_id,title,gift_date,close_date,drawn_at,link_enrollment)
       values ($1,$2,'Sorteo de prueba', amigo.today()+10,amigo.today()-1,now(),true)`, [event, owner]);

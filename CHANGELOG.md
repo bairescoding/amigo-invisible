@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.58
+
+- Administración puede revisar y entregar una copia individual desde el pedido de datos personales.
+
 ## v1.18.57
 
 - Agregamos en Soporte un tipo de pedido para solicitar una copia de tus datos personales.
