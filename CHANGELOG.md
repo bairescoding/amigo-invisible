@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.54
+
+- Actualizamos la política de privacidad para explicar el acceso a cuentas, los sorteos, las notificaciones, el soporte y los respaldos.
+
 ## v1.18.53
 
 - El historial de Administración registra cuándo el usuario completa el restablecimiento con su contraseña temporal.
