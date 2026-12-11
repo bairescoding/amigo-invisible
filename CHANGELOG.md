@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.56
+
+- Aclaramos cómo interviene Administración cuando pedís recuperar el acceso a tu cuenta.
+
 ## v1.18.55
 
 - Precisamos la región de Supabase, la conservación de los registros y el contacto de privacidad.
