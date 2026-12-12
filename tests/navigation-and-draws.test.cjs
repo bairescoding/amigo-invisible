@@ -56,6 +56,7 @@ function fixture() {
     },
     drawCard: event => ({id:event.id,historical:event.historical}),
     closeReveal(){}, render(){},
+    showLoading() { return () => {}; },
     setInterval(fn,ms){ this.interval = {fn,ms}; }
   };
   ctx.setInterval = (fn,ms) => {ctx.interval={fn,ms};};
