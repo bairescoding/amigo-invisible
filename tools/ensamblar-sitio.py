@@ -1,6 +1,7 @@
 """Genera el index.html que se sirve en GitHub Pages."""
 
 import argparse
+import json
 import re
 import sys
 from html import escape
@@ -43,7 +44,18 @@ def main():
         if url.scheme != "https" or not url.hostname or url.username or url.password or url.query or url.fragment:
             parser.error("--url-publica debe ser una URL HTTPS sin credenciales, consulta ni fragmento.")
         canonical = escape(args.url_publica.rstrip("/") + "/", quote=True)
+        structured = json.dumps({
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Amigo Invisible",
+            "url": args.url_publica.rstrip("/") + "/",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "es-AR",
+            "description": "Organizá sorteos de amigo invisible online para Navidad, en familia o con amigos.",
+        }, ensure_ascii=False).replace("<", "\\u003c")
         metadata = (
+            f'<script type="application/ld+json">{structured}</script>\n'
             f'<link rel="canonical" href="{canonical}">\n'
             f'<meta property="og:url" content="{canonical}">\n'
             f'<meta property="og:image" content="{canonical}assets/story/app-icon-512.png">\n'

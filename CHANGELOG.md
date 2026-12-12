@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.18.60
+
+- Mejoramos la visibilidad del sitio público en buscadores, sin cambiar la privacidad de los sorteos.
+
 ## v1.18.59
 
 - El inicio de sesión espera la confirmación del acceso antes de cargar tus sorteos y actualiza la pantalla si cerrás sesión en otra pestaña.
