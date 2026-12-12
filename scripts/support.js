@@ -1,3 +1,4 @@
+import { showLoading } from "./loading.js?v=1.19.0";
 import { InputValidationError } from "./form-validation.js?v=1.18.33";
 import { reactions } from "./opinion.js?v=1.18.17";
 import { validBackupPhrase, encryptBackup, decryptBackup, downloadBackup } from "./backup.js?v=1.18.50";
@@ -278,11 +279,9 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
     const audit = page === "admin" && view === "audit";
     const offset = offsets[page];
     const target = get(selectors[page]);
-    if (audit) {
-      const loading = build("p","Cargando historial de acciones…");
-      loading.setAttribute("role","status");
-      target.replaceChildren(loading);
-    }
+    if (audit) target.replaceChildren();
+    const stopLoading = showLoading(target,audit ? "Cargando historial de acciones…"
+      : page === "support" ? "Cargando pedidos de soporte…" : "Cargando datos…");
     target.setAttribute("aria-busy","true");
     const paginated = page !== "admin" || !["database","security","backup"].includes(view);
     const adminPagination = get("admin-pagination");
@@ -329,6 +328,7 @@ export function setupSupport({rpc,action,feedback,errorText,displayDate,compactD
         feedback(errorText(error),"error",error);
       }
     } finally {
+      stopLoading();
       if (revision === revisions[page]) {
         get(page+"-prev").disabled = offset === 0;
         target.removeAttribute("aria-busy");

@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.19.0
+
+- Agregamos animaciones con el regalo de Amigo Invisible al abrir la app y al cargar sorteos, Soporte y Administración.
+
 ## v1.18.60
 
 - Mejoramos la visibilidad del sitio público en buscadores, sin cambiar la privacidad de los sorteos.

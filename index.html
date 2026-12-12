@@ -12,6 +12,7 @@
 <meta property="og:description" content="Organizá un sorteo de amigo invisible online para Navidad, en familia o con amigos. Elegí las fechas, compartí la invitación y descubrí en privado a quién te toca regalarle.">
 <!-- seo: pages-url -->
 <link rel="stylesheet" href="./styles/base.css?v=1.18.11">
+<link rel="stylesheet" href="./styles/loading.css?v=1.19.0">
 <link rel="stylesheet" href="./styles/navigation.css?v=acceso">
 <link rel="stylesheet" href="./styles/viewport.css?v=1.18.45">
 <link rel="stylesheet" href="./styles/cards.css?v=1.18.50">
@@ -173,6 +174,10 @@
 <div class="profile-actions"><button id="date-picker-clear" class="secondary" type="button">Quitar fecha</button></div>
 </dialog>
 <main>
+<div id="startup-loading" class="app-loading" role="status" hidden>
+<img src="./assets/story/gift.svg" width="32" height="32" alt="">
+<span id="startup-loading-message">Cargando Amigo Invisible…</span>
+</div>
 <section class="hero" hidden aria-labelledby="hero-title">
   <div id="hero-copy">
     <h1 id="hero-title">¿Y si jugamos al amigo invisible?</h1>
@@ -390,16 +395,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html?v=1.18.60" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.18.60">v1.18.60</button></footer>
+<footer class="site-footer"><a href="./privacidad.html?v=1.18.60" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.19.0">v1.19.0</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.18.60</h2>
+<h2>v1.19.0</h2>
 <ul>
-<li>Mejoramos la visibilidad del sitio público en buscadores, sin cambiar la privacidad de los sorteos.</li>
+<li>Agregamos animaciones con el regalo de Amigo Invisible al abrir la app y al cargar sorteos, Soporte y Administración.</li>
 </ul>
 </section>
 </dialog>
@@ -444,6 +449,18 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 <span id="whatsapp-position-help" hidden>Usá las flechas para mover el botón.</span>
 <script src="./scripts/update-app.js?v=1.18.5" defer></script>
 <script src="./scripts/install-app.js?v=1.16.1" defer></script>
-<script type="module" src="./scripts/app.js?v=1.18.60"></script>
+<script type="module">
+const loading = document.getElementById("startup-loading");
+loading.hidden = false;
+try {
+  await import("./scripts/app.js?v=1.19.0");
+  loading.hidden = true;
+} catch (error) {
+  loading.classList.add("app-loading-error");
+  document.getElementById("startup-loading-message").textContent =
+    "No pudimos abrir Amigo Invisible. Recargá la página para volver a intentar.";
+  console.error(error);
+}
+</script>
 </body>
 </html>

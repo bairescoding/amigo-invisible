@@ -1,7 +1,8 @@
 import { InputValidationError, isInputValidation, fieldValidationMessage } from "./form-validation.js?v=1.18.33";
 import { createErrorReporter, isConnectionError, errorDiagnostic } from "./error-support.js?v=1.18.51";
 import { createNotifier } from "./notifications.js?v=1.18.34";
-import { setupSupport } from "./support.js?v=1.18.58";
+import { setupSupport } from "./support.js?v=1.19.0";
+import { showLoading } from "./loading.js?v=1.19.0";
 import { setupOpinion } from "./opinion.js?v=1.18.31";
 import { setupDrawNotifications } from "./draw-notifications.js?v=1.18.27";
 import { setupFloatingShare } from "./floating-share.js?v=1.8.2";
@@ -225,7 +226,7 @@ const errorLocations = {
   "date-picker":"Selector de fechas","workspace":"Mis sorteos","history":"Histórico",
   "create-panel":"Crear sorteo","support":"Soporte","admin-dashboard":"Administración"
 };
-const loadedJsVersion = "1.18.59";
+const loadedJsVersion = "1.19.0";
 let reportError;
 function reportVisibleError(message,dialog,error) {
   if (isInputValidation(error)) return;
@@ -1060,7 +1061,8 @@ try {
       calendarMonth = null;
       el("participants").hidden = true;
       eventFromList = true;
-      loadEvent().catch(problem => showProblem(problem));
+      const stopLoading = showLoading(header,"Abriendo sorteo…");
+      loadEvent().catch(problem => showProblem(problem)).finally(stopLoading);
       void opinion.check();
     });
 
@@ -1167,7 +1169,9 @@ try {
     drawOffset = 0;
     changingPage = false;
     listRequest++;
-    loadMine().catch(problem => showProblem(problem));
+    const list = activeView === "#history" ? el("past") : activeView === "#workspace" ? el("mine") : null;
+    const stopLoading = list ? showLoading(list,"Cargando sorteos…") : undefined;
+    loadMine().catch(problem => showProblem(problem)).finally(stopLoading);
   };
   for (const view of drawViews) {
     for (const [direction,delta] of [["prev",-pageSize],["next",pageSize]]) {
