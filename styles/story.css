@@ -77,19 +77,46 @@ input, select, textarea { color: var(--ink); border-color: #ad998a; background: 
 body { background: #eff8f7; }
 .brand-mark { background: var(--wash); }
 .hero {
-  background: linear-gradient(155deg, #d7f5ee, var(--aqua));
+  background: #e3f2ef;
   border-radius: 1.5rem;
+  box-shadow: none;
 }
 #hero-scene {
-  border-radius: 1.25rem 3.5rem 1.25rem 1.25rem;
-  border: .35rem solid #fff;
-  box-shadow: 0 12px 26px #284c4b28;
+  border-radius: 1rem 2.5rem 1rem 1rem;
+  border: .2rem solid var(--paper);
+  box-shadow: 0 6px 18px #253d5814;
 }
-.hero-actions > button { border-radius: .9rem; }
+.hero-actions > button {
+  min-height: 44px;
+  border-radius: .75rem;
+  box-shadow: none;
+}
+.hero-actions #join-code-guest {
+  background: #f7fcfb;
+  color: var(--accent);
+  border: 1px solid #638780;
+}
+.hero-actions #join-code-guest:hover { background: #d4eee8; }
+#hero-copy > #hero-tagline {
+  font-size: .875rem;
+  line-height: 1.35;
+}
+.hero-controls > button {
+  inline-size: 44px;
+  block-size: 44px;
+  box-shadow: none;
+}
+.hero-pages button,
+.hero-pages button[aria-current] {
+  inline-size: clamp(1.55rem, 7vw, 2.75rem);
+  block-size: 44px;
+}
+@media (max-width: 28rem) {
+  .hero-actions > button { inline-size: min(100%, 16rem); }
+}
 #open-login:hover, #hero-next:hover { background: #365574; }
 .hero-actions > button:not(:disabled):hover { opacity: .85; }
 #join-code-guest:hover, #create-draw-guest:hover { background: #365574; }
-.hero-pages button[aria-current] { width: 2.25rem; }
 .hero-pages button[aria-current]::before { width: 1.55rem; height: .55rem; border-radius: 1rem; }
 .hero-pages button::before { background: #547575; }
 #workspace, #history, #event, #admin, #support, .privacy-page article { border-top-color: #448e82; }

@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.19.1
+
+- Distinguimos las acciones de crear y unirse a un sorteo y ampliamos los controles del carrusel de la portada.
+
 ## v1.19.0
 
 - Agregamos animaciones con el regalo de Amigo Invisible al abrir la app y al cargar sorteos, Soporte y Administración.
