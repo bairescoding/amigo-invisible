@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="./styles/cards.css?v=1.18.50">
 <link rel="stylesheet" href="./styles/event.css?v=1.18.43">
 <link rel="stylesheet" href="./styles/notifications.css?v=1.18.34">
-<link rel="stylesheet" href="./styles/story.css?v=1.19.2">
+<link rel="stylesheet" href="./styles/story.css?v=1.19.3">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/story/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -180,16 +180,18 @@
 </div>
 <section class="hero" aria-labelledby="hero-title">
   <div id="hero-copy">
+    <div id="hero-message">
     <h1 id="hero-title">Sorteo de amigo invisible online</h1>
     <p id="hero-slide-title">¿Y si jugamos al amigo invisible?</p>
     <p id="setup-note" hidden>Configurá tu proyecto de Supabase en config.js para habilitar el acceso.</p>
     <p id="hero-description">Armá un sorteo de regalos en familia o con amigos. Elegí la fecha y sumá al grupo.</p>
+    <p id="hero-tagline">Invitaciones, exclusiones y resultados privados.</p>
+    <noscript><p>Activá JavaScript para crear un sorteo o sumarte a uno.</p></noscript>
+    </div>
     <div class="hero-actions">
       <button type="button" id="create-draw-guest" disabled>Crear un sorteo</button>
       <button class="secondary" type="button" id="join-code-guest" disabled>Unirme a sorteo</button>
     </div>
-    <p><a href="#public-guide">Cómo funciona el sorteo</a></p>
-    <noscript><p>Activá JavaScript para crear un sorteo o sumarte a uno.</p></noscript>
   </div>
   <div class="scene" id="hero-scene" data-scene="gifts" aria-hidden="true">
     <img id="story-photo" src="./assets/story/gifts.webp" alt="" width="640" height="640" fetchpriority="high">
@@ -204,17 +206,6 @@
     </div>
     <button type="button" id="hero-next" aria-label="Siguiente">›</button>
   </div>
-</section>
-<section id="public-guide" aria-labelledby="public-guide-title">
-  <h2 id="public-guide-title">Cómo organizar un amigo invisible</h2>
-  <p>Prepará un intercambio de regalos para Navidad, una reunión familiar, entre amigos o compañeros de trabajo. Cada persona recibe una asignación y regala a quien le tocó.</p>
-  <ol>
-    <li><strong>Creá el sorteo.</strong> Elegí el nombre, cuándo termina la inscripción y la fecha de entrega de regalos.</li>
-    <li><strong>Invitá al grupo.</strong> Compartí el enlace o código para que los participantes se inscriban.</li>
-    <li><strong>Definí las exclusiones si las necesitás.</strong> Podés evitar asignaciones entre personas según las opciones del sorteo.</li>
-    <li><strong>Realizá el sorteo.</strong> Cada participante inicia sesión y consulta en privado a quién le toca regalarle.</li>
-  </ol>
-  <p>Los resultados se consultan desde la cuenta de cada participante. Consultá nuestra <a href="./privacidad.html" data-privacy>política de privacidad</a> para conocer cómo se tratan los datos.</p>
 </section>
 <section id="workspace" hidden aria-labelledby="mine-title">
 <h2 id="mine-title" tabindex="-1">Mis sorteos</h2>
@@ -391,6 +382,7 @@
   <ol>
     <li><strong>Creá el sorteo.</strong> Elegí cuándo cierra la inscripción y cuándo van a intercambiar los regalos.</li>
     <li><strong>Invitá al grupo.</strong> Compartí el enlace o el código de inscripción para que se sumen.</li>
+    <li><strong>Definí las exclusiones si las necesitás.</strong> Evitá asignaciones entre personas según las opciones del sorteo.</li>
     <li><strong>Descubrí a quién te toca.</strong> Una vez hecho el sorteo, cada participante puede ver en privado a quién le tiene que regalar.</li>
   </ol>
 </dialog>
@@ -408,16 +400,16 @@
 <div class="dialog-heading"><h2 id="privacy-title">Política de privacidad</h2><button type="button" class="secondary" id="close-privacy" aria-label="Cerrar política de privacidad" autofocus>×</button></div>
 <div id="privacy-content" role="region" aria-label="Contenido de la política" tabindex="0"></div>
 </dialog>
-<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.19.2">v1.19.2</button></footer>
+<footer class="site-footer"><a href="./privacidad.html" data-privacy>Política de privacidad</a> <button id="site-version" type="button" aria-haspopup="dialog" aria-label="Notas de la versión 1.19.3">v1.19.3</button></footer>
 <dialog id="release-notes" aria-labelledby="release-title">
 <div class="dialog-heading">
 <h2 id="release-title">Notas de versión</h2>
 <button id="close-release-notes" type="button" class="secondary" aria-label="Cerrar notas de versión" autofocus>×</button>
 </div>
 <section id="current-release">
-<h2>v1.19.2</h2>
+<h2>v1.19.3</h2>
 <ul>
-<li>Mejoramos el contenido público de la portada, su presentación al compartir y la validación SEO, sin cambiar la privacidad de los sorteos.</li>
+<li>Simplificamos la portada para que se adapte a la pantalla sin desplazamiento y mantuvimos la ayuda en una única ventana flotante, conservando el contenido SEO.</li>
 </ul>
 </section>
 </dialog>
@@ -466,7 +458,7 @@ document.getElementById("close-release-notes").addEventListener("click", () => r
 const loading = document.getElementById("startup-loading");
 loading.hidden = false;
 try {
-  await import("./scripts/app.js?v=1.19.2");
+  await import("./scripts/app.js?v=1.19.3");
   loading.hidden = true;
 } catch (error) {
   loading.classList.add("app-loading-error");

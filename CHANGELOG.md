@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.19.3
+
+- Simplificamos la portada para que se adapte a la pantalla sin desplazamiento y mantuvimos la ayuda en una única ventana flotante, conservando el contenido SEO.
+
 ## v1.19.2
 
 - Mejoramos el contenido público de la portada, su presentación al compartir y la validación SEO, sin cambiar la privacidad de los sorteos.

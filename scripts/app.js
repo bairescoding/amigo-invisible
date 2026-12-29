@@ -27,7 +27,7 @@ function showSlide(index) {
     else button.removeAttribute("aria-current");
   });
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    for (const item of [el("hero-copy"),el("hero-scene")]) {
+    for (const item of [el("hero-message"),el("hero-scene")]) {
       item.getAnimations().forEach(animation => animation.cancel());
       item.animate([{opacity:.35,transform:"translateY(6px)"},{opacity:1,transform:"translateY(0)"}],
         {duration:230,easing:"ease-out"});
@@ -1890,7 +1890,6 @@ try {
     signedIn = Boolean(session);
     if (signedIn && !checkIdle()) return;
     hero.hidden = signedIn;
-    el("public-guide").hidden = signedIn;
     scheduleRotation();
     accountMenu.hidden = !signedIn;
     showDrawView();
@@ -2161,7 +2160,6 @@ try {
   });
 } catch (error) {
   hero.hidden = false;
-  el("public-guide").hidden = false;
   scheduleRotation();
   if (!backendConfigured) {
     el("join-code-guest").disabled = true;
