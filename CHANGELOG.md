@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v1.19.2
+
+- Mejoramos el contenido público de la portada, su presentación al compartir y la validación SEO, sin cambiar la privacidad de los sorteos.
+
 ## v1.19.1
 
 - Distinguimos las acciones de crear y unirse a un sorteo y ampliamos los controles del carrusel de la portada.

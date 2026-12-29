@@ -97,8 +97,9 @@ body { background: #eff8f7; }
   border: 1px solid #638780;
 }
 .hero-actions #join-code-guest:hover { background: #d4eee8; }
-#hero-copy > #hero-tagline {
-  font-size: .875rem;
+#hero-copy > #hero-slide-title {
+  font-size: 1.05rem;
+  font-weight: 700;
   line-height: 1.35;
 }
 .hero-controls > button {
@@ -134,7 +135,7 @@ input, select, textarea { border-color: #799d9f; }
   }
 }
 /* La imagen absorbe los cambios de altura del navegador móvil. */
-main:has(.hero:not([hidden])) { overflow: hidden; }
+main:has(.hero:not([hidden])) { overflow: auto; }
 .hero {
   flex: 1 1 0;
   grid-template-columns: minmax(0, 1fr);
@@ -382,3 +383,19 @@ body:has(#account-menu:not([hidden])) .quick-nav a[aria-current="location"] { ba
 #app-update-list { margin-block: .4rem 0; padding-inline-start: 1.25rem; }
 #app-update-list li + li { margin-top: .3rem; }
 .app-update-actions { display: flex; justify-content: center; margin-top: 1rem; }
+
+/* Portada pública disponible antes de cargar la sesión, con guía debajo. */
+main:has(.hero:not([hidden])) { gap: 1rem; }
+.hero { flex: 0 0 auto; min-height: max(26rem, calc(100dvh - 10rem)); }
+#hero-scene { aspect-ratio: 1; align-self: center; max-height: 40dvh; }
+#hero-copy a { color: var(--accent); font-weight: 650; }
+#public-guide { flex: 0 0 auto; width: min(100%, 48rem); margin: 0 auto .85rem; }
+#public-guide li + li { margin-top: .55rem; }
+@media (max-width: 43rem) and (orientation: portrait) {
+  .hero { grid-template-rows: auto auto auto; min-height: 0; }
+  #hero-scene { width: min(100%, 18rem, 33dvh); }
+  .hero h1 { max-width: 20ch; }
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+  .hero { min-height: 20rem; }
+}

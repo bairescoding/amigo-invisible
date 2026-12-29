@@ -195,6 +195,7 @@ jobs:
       - name: Preparar sitio
         env:
           PAGES_BASE_URL: ${{ steps.pages-config.outputs.base_url }}
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
@@ -207,7 +208,6 @@ jobs:
           import json, os, re
           from html import unescape
           from pathlib import Path
-          from xml.sax.saxutils import escape
           url = os.environ["SUPABASE_URL"]
           key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
           if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", url):
@@ -221,18 +221,6 @@ jobs:
           )
           index = Path("_site/index.html")
           html = index.read_text(encoding="utf-8")
-          base_url = os.environ["PAGES_BASE_URL"].rstrip("/") + "/"
-          Path("_site/sitemap.xml").write_text(
-              '<?xml version="1.0" encoding="UTF-8"?>\n'
-              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-              f'  <url><loc>{escape(base_url)}</loc></url>\n'
-              '</urlset>\n',
-              encoding="utf-8",
-          )
-          if base_url == "https://bairescoding.github.io/amigo-invisible/":
-              verification = '<meta name="google-site-verification" content="_kiHQMjgZ0bvlackNHwne3kEYoVw6msRtSRaOxUXEME">'
-              html = html.replace("</head>", f"{verification}\n</head>", 1)
-              index.write_text(html, encoding="utf-8")
           version = re.search(r'<button id="site-version"[^>]*>v(\d+\.\d+\.\d+)</button>', html)
           release = re.search(r'<section id="current-release">([\s\S]*?)</section>', html)
           if not version or not release or f"<h2>v{version[1]}</h2>" not in release[1]:
@@ -244,6 +232,7 @@ jobs:
               encoding="utf-8",
           )
           PY
+          python3 tools/seo.py _site --url-publica "$PAGES_BASE_URL"
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_attempt }}

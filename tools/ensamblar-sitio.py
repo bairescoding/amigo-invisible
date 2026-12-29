@@ -1,12 +1,10 @@
 """Genera el index.html que se sirve en GitHub Pages."""
 
 import argparse
-import json
 import re
 import sys
-from html import escape
 from pathlib import Path
-from urllib.parse import urlsplit
+from seo import homepage_metadata
 
 
 def main():
@@ -40,27 +38,10 @@ def main():
 
     metadata = b""
     if args.url_publica is not None:
-        url = urlsplit(args.url_publica)
-        if url.scheme != "https" or not url.hostname or url.username or url.password or url.query or url.fragment:
-            parser.error("--url-publica debe ser una URL HTTPS sin credenciales, consulta ni fragmento.")
-        canonical = escape(args.url_publica.rstrip("/") + "/", quote=True)
-        structured = json.dumps({
-            "@context": "https://schema.org",
-            "@type": "WebApplication",
-            "name": "Amigo Invisible",
-            "url": args.url_publica.rstrip("/") + "/",
-            "applicationCategory": "LifestyleApplication",
-            "operatingSystem": "Web",
-            "inLanguage": "es-AR",
-            "description": "Organizá sorteos de amigo invisible online para Navidad, en familia o con amigos.",
-        }, ensure_ascii=False).replace("<", "\\u003c")
-        metadata = (
-            f'<script type="application/ld+json">{structured}</script>\n'
-            f'<link rel="canonical" href="{canonical}">\n'
-            f'<meta property="og:url" content="{canonical}">\n'
-            f'<meta property="og:image" content="{canonical}assets/story/app-icon-512.png">\n'
-            '<meta property="og:image:alt" content="Ícono de Amigo Invisible">'
-        ).encode("utf-8")
+        try:
+            metadata = homepage_metadata(args.url_publica).encode("utf-8")
+        except ValueError as exc:
+            parser.error(str(exc))
     html = marker_pattern.sub(lambda match: views[match.group(1)], source.replace(seo_marker, metadata))
     if args.destino is None:
         sys.stdout.buffer.write(html)

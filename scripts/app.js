@@ -18,7 +18,7 @@ const slideButtons = [...document.querySelectorAll("[data-slide]")];
 function showSlide(index) {
   slideIndex = (index + slides.length) % slides.length;
   const [title, description, scene] = slides[slideIndex];
-  el("hero-title").textContent = title;
+  el("hero-slide-title").textContent = title;
   el("hero-description").textContent = description;
   el("hero-scene").dataset.scene = scene;
   el("story-photo").src = "./assets/story/" + scene + ".webp";
@@ -1890,6 +1890,7 @@ try {
     signedIn = Boolean(session);
     if (signedIn && !checkIdle()) return;
     hero.hidden = signedIn;
+    el("public-guide").hidden = signedIn;
     scheduleRotation();
     accountMenu.hidden = !signedIn;
     showDrawView();
@@ -1933,6 +1934,8 @@ try {
   startupStage = "aplicar_sesion";
   refreshSession(data.session);
   startupStage = "habilitar_acceso";
+  el("create-draw-guest").disabled = false;
+  el("join-code-guest").disabled = false;
   if (!signedIn && (oauthError || error)) {
     const diagnostic = error ? Object.assign(error,{operation:"auth_get_session"}) :
       {code:oauthCode,operation:"auth_google_callback"};
@@ -2158,6 +2161,7 @@ try {
   });
 } catch (error) {
   hero.hidden = false;
+  el("public-guide").hidden = false;
   scheduleRotation();
   if (!backendConfigured) {
     el("join-code-guest").disabled = true;

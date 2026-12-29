@@ -444,3 +444,19 @@ test("crear y editar ofrecen Inscribirme junto a Agregar persona, sin formulario
   assert.doesNotMatch(html,/<form id="join"/);
   assert.match(html,/<button id="join-submit" type="button">Inscribirme<\/button>/);
 });
+
+test("la portada pública mantiene un H1 estable y una guía accesible antes de cargar la sesión",()=>{
+  assert.match(html,/<section class="hero" aria-labelledby="hero-title">/);
+  assert.match(html,/<h1 id="hero-title">Sorteo de amigo invisible online<\/h1>/);
+  assert.match(html,/<section id="public-guide" aria-labelledby="public-guide-title">/);
+  assert.match(html,/<a href="#public-guide">Cómo funciona el sorteo<\/a>/);
+  assert.match(html,/id="create-draw-guest" disabled/);
+  assert.match(html,/id="join-code-guest" disabled/);
+  const nodes = Object.fromEntries(["hero-title","hero-slide-title","hero-description","hero-scene","story-photo"]
+    .map(id=>[id,{textContent:id==="hero-title"?"Sorteo de amigo invisible online":"",dataset:{}}]));
+  const ctx={el:id=>nodes[id],document:{querySelectorAll:()=>[]},matchMedia:()=>({matches:true})};
+  runInNewContext(between("const slides =","el(\"hero-prev\")") + "\nshowSlide(1);",ctx);
+  assert.equal(nodes["hero-title"].textContent,"Sorteo de amigo invisible online");
+  assert.equal(nodes["hero-slide-title"].textContent,"La invitación va al grupo");
+  assert.match(app,/el\("public-guide"\)\.hidden = signedIn;/);
+});

@@ -25,6 +25,7 @@ En **Settings → Secrets and variables → Actions**, cargá los valores corres
 | Tipo | Nombre | Valor |
 | --- | --- | --- |
 | Variable | `SUPABASE_URL` | URL base `https://TU-PROYECTO.supabase.co` |
+| Variable opcional | `GOOGLE_SITE_VERIFICATION` | Token de la etiqueta HTML de Search Console de esta instalación. Si se omite, solo la URL oficial histórica conserva su token. |
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Clave publicable del mismo proyecto, con prefijo `sb_publishable_` |
 | Secreto recomendado, o variable | `GLOBAL_ADMIN_EMAIL` | Correo confirmado que usará el administrador. Si existen ambos, prevalece el secreto |
 | Secreto | `SUPABASE_ACCESS_TOKEN` | Token de Management API con acceso limitado al proyecto, a consultas y migraciones; solo el modo de instalación `automated` requiere además permisos de proyecto y Edge Functions |
@@ -77,6 +78,14 @@ Para una copia local, creá `config.js` con los valores públicos de Supabase de
 Ejecutá `node --test tests/*.test.cjs` y `python3 -m unittest discover -s tests -p 'test_*.py'`. El workflow también ejecuta `tools/migracion-supabase/verificar-postgres.cjs` con PGlite para verificar la instalación, administración y migración de registros en bases efímeras. `node supabase/instalar.cjs` genera el esquema consolidado para revisión y respaldos.
 
 Al preparar una versión, actualizá el pie de `index.html`, `#current-release` y los parámetros de versión de los recursos estáticos que hayan cambiado. GitHub Pages genera `version.json` con la misma versión y sus notas. La app consulta ese archivo sin caché y recarga con la versión nueva al aceptar la actualización. El historial está en [CHANGELOG.md](../CHANGELOG.md).
+
+### SEO y portabilidad
+
+El workflow toma la URL real de Pages, incluidas las rutas de proyecto, y genera los metadatos de portada, la canonical de privacidad, el sitemap y la imagen social con URLs absolutas. El sitemap incluye únicamente la portada pública; ni las invitaciones, ni los resultados, ni otros recursos internos deben agregarse al sitemap.
+
+El paso de validación comprueba la coincidencia entre canonical, Open Graph, JSON-LD y sitemap, la existencia de los recursos públicos locales y la resolución de marcadores. El archivo robots.txt se genera únicamente cuando la instalación ocupa la raíz del dominio (por ejemplo, un dominio personalizado). En una instalación bajo un subdirectorio de GitHub Pages, el robots.txt válido se controla desde el repositorio del sitio de la organización; el sitemap del proyecto puede enviarse directamente a Search Console. No se deben usar robots.txt ni canonical como mecanismos de autorización.
+
+Para un fork, configurá el token de la propiedad propia con la variable opcional indicada arriba; no hace falta editar las URLs del HTML ni reutilizar el token oficial.
 
 ## Respaldar y restaurar
 
